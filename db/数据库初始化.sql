@@ -337,8 +337,8 @@ insert into csb_enum_key(`key`, `md5`, `value`, `lock`, `status`, `create_rtx`, 
 ('xtbb-field-align', 'e3b0c44298fc1c149afbf4c8996fb924', '报表字段对齐方式', False, False, 'admin', 11),
 ('avatar-type', '7f3a9c2e1b8d4f6a0c5e9b2d7a1f3c8e', '头像类型', False, False, 'admin', 12),
 ('xtcs-type', '8621ffdbc5698829397d97767ac13db3', '系统参数类型', False, False, 'admin', 13),
-('redis-match', 'f4722fc556c2837ca6afc1f5aeb380a7', 'Redis缓存匹配方式', False, False, 'admin', 14);
-
+('redis-match', 'f4722fc556c2837ca6afc1f5aeb380a7', 'Redis缓存匹配方式', False, False, 'admin', 14),
+('salary-title-level', 'dc749f934e65c1ab58c8f0156f78f19a', '工资模板消息标题的级别', False, False, 'admin', 15);
 
 -- CSB_ENUM_VALUE枚举 Value表
 -- create table && index
@@ -437,9 +437,13 @@ insert into csb_enum_value(`name`, `md5`, `key`, `value`, `remark`, `lock`, `sta
 ('xtcs-type', 'e10adc3949ba59abbe56e057f20f883e', 'OTHER', '其他', '参数类型：其他', True, False, 'admin', 3),
 ('redis-match', '65ced1c77e36284d24f838579921a53c', 'prefix', '前缀匹配', '按key前缀匹配', FALSE, FALSE, 'admin', 1),
 ('redis-match', '1ceea6140924d190ba58018a092ec59f', 'pattern', '通配符匹配', '支持*和?通配符', FALSE, FALSE, 'admin', 2),
-('redis-match', 'cfe5cfd0fd98921cbef328468d9bb35c', 'regex', '正则匹配', '按正则表达式匹配', FALSE, FALSE, 'admin', 3);
-
-
+('redis-match', 'cfe5cfd0fd98921cbef328468d9bb35c', 'regex', '正则匹配', '按正则表达式匹配', FALSE, FALSE, 'admin', 3),
+('salary-title-level', 'ba6cbe35e93d9a1b360c79d72466192f', '#1', '一级标题', '工资模块标题级别：一级标题', FALSE, FALSE, 'admin', 1),
+('salary-title-level', 'c255a22d2d1b05166941c830e66bd3c8', '##2', '二级标题', '工资模块标题级别：二级标题', FALSE, FALSE, 'admin', 2),
+('salary-title-level', '2b0375729250176cd8f1c262ffaf99f2', '###3', '三级标题', '工资模块标题级别：三级标题', FALSE, FALSE, 'admin', 3),
+('salary-title-level', '4ccdbf16bb73c8a1d232ff89ec19bcb8', '####4', '四级标题', '工资模块标题级别：四级标题', FALSE, FALSE, 'admin', 4),
+('salary-title-level', '9d601b98a5ee3c4d6a69edbef133a34b', '#####5', '五级标题', '工资模块标题级别：五级标题', FALSE, FALSE, 'admin', 5),
+('salary-title-level', '94a8f883b70d6ee5001c205091b78eb7', '######6', '六级标题', '工资模块标题级别：六级标题', FALSE, FALSE, 'admin', 6);
 
 
 
