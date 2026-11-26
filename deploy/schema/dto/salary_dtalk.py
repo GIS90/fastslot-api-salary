@@ -55,3 +55,12 @@ salary_dtalk_robot_detail_fields: List = [
     {"key": "description", "type": ft.STR, "name": "description", "null": True},
     {"key": "create_time", "type": ft.DATETIME, "name": "createTime", "null": True},
 ]
+
+# 钉钉消息模板-详情字段
+salary_dtalk_template_detail_fields: List = [
+    {"key": "md5", "type": ft.STR, "name": "md5", "null": False},
+    {"key": "title_level", "type": ft.STR, "name": "titleLevel", "null": True},
+    {"key": "detail_dot", "type": ft.BOOL, "name": "detailDot", "null": True},
+    {"key": "ending", "type": ft.STR, "name": "ending", "null": True},
+    {"key": "create_time", "type": ft.DATETIME, "name": "createTime", "null": True},
+]

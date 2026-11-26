@@ -438,12 +438,12 @@ insert into csb_enum_value(`name`, `md5`, `key`, `value`, `remark`, `lock`, `sta
 ('redis-match', '65ced1c77e36284d24f838579921a53c', 'prefix', '前缀匹配', '按key前缀匹配', FALSE, FALSE, 'admin', 1),
 ('redis-match', '1ceea6140924d190ba58018a092ec59f', 'pattern', '通配符匹配', '支持*和?通配符', FALSE, FALSE, 'admin', 2),
 ('redis-match', 'cfe5cfd0fd98921cbef328468d9bb35c', 'regex', '正则匹配', '按正则表达式匹配', FALSE, FALSE, 'admin', 3),
-('salary-title-level', 'ba6cbe35e93d9a1b360c79d72466192f', '#1', '一级标题', '工资模块标题级别：一级标题', FALSE, FALSE, 'admin', 1),
-('salary-title-level', 'c255a22d2d1b05166941c830e66bd3c8', '##2', '二级标题', '工资模块标题级别：二级标题', FALSE, FALSE, 'admin', 2),
-('salary-title-level', '2b0375729250176cd8f1c262ffaf99f2', '###3', '三级标题', '工资模块标题级别：三级标题', FALSE, FALSE, 'admin', 3),
-('salary-title-level', '4ccdbf16bb73c8a1d232ff89ec19bcb8', '####4', '四级标题', '工资模块标题级别：四级标题', FALSE, FALSE, 'admin', 4),
-('salary-title-level', '9d601b98a5ee3c4d6a69edbef133a34b', '#####5', '五级标题', '工资模块标题级别：五级标题', FALSE, FALSE, 'admin', 5),
-('salary-title-level', '94a8f883b70d6ee5001c205091b78eb7', '######6', '六级标题', '工资模块标题级别：六级标题', FALSE, FALSE, 'admin', 6);
+('salary-title-level', 'ba6cbe35e93d9a1b360c79d72466192f', '#', '一级标题', '工资模块标题级别：一级标题', FALSE, FALSE, 'admin', 1),
+('salary-title-level', 'c255a22d2d1b05166941c830e66bd3c8', '##', '二级标题', '工资模块标题级别：二级标题', FALSE, FALSE, 'admin', 2),
+('salary-title-level', '2b0375729250176cd8f1c262ffaf99f2', '###', '三级标题', '工资模块标题级别：三级标题', FALSE, FALSE, 'admin', 3),
+('salary-title-level', '4ccdbf16bb73c8a1d232ff89ec19bcb8', '####', '四级标题', '工资模块标题级别：四级标题', FALSE, FALSE, 'admin', 4),
+('salary-title-level', '9d601b98a5ee3c4d6a69edbef133a34b', '#####', '五级标题', '工资模块标题级别：五级标题', FALSE, FALSE, 'admin', 5),
+('salary-title-level', '94a8f883b70d6ee5001c205091b78eb7', '######', '六级标题', '工资模块标题级别：六级标题', FALSE, FALSE, 'admin', 6);
 
 
 
@@ -775,6 +775,29 @@ CREATE TABLE `salary_dtalk_robot`  (
 ) COMMENT='钉钉消息-机器人配置表';
 
 CREATE UNIQUE INDEX salary_dtalk_robot_index ON salary_dtalk_robot (`md5`);
+-- ----------------------------------------------------------------------------------------------
+-- 钉钉消息-消息模板配置表
+DROP TABLE IF EXISTS `salary_dtalk_template`;
+
+CREATE TABLE `salary_dtalk_template`  (
+    `id` int NOT NULL AUTO_INCREMENT COMMENT '主键，自增ID',
+    `md5` varchar(64) NOT NULL UNIQUE COMMENT '数据唯一标识：MD5-ID',
+    `title_level` varchar(35) NOT NULL DEFAULT '###' COMMENT '标题级别，来自salary-title-level枚举value',
+    `detail_dot` bool DEFAULT TRUE COMMENT '明细内容前是否带圆点标识',
+    `ending` varchar(255) DEFAULT '' COMMENT '结束语，最多255字符',
+    `create_rtx` varchar(35) COMMENT '创建用户RTX-ID',
+    `create_time` datetime DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
+    `update_rtx` varchar(35) COMMENT '更新用户RTX-ID',
+    `update_time` datetime COMMENT '更新时间',
+    `delete_rtx` varchar(35) COMMENT '删除用户RTX-ID',
+    `delete_time` datetime COMMENT '删除时间',
+    `status` bool DEFAULT FALSE COMMENT '数据状态：1删除；0正常（默认）',
+
+    PRIMARY KEY (`id`)
+) COMMENT='钉钉消息-消息模板配置表';
+
+CREATE UNIQUE INDEX salary_dtalk_template_index ON salary_dtalk_template (`md5`);
+-- 旧库若存在非法标题级别，可执行：UPDATE `salary_dtalk_template` SET `title_level` = '###' WHERE `title_level` = '###3';
 -- ----------------------------------------------------------------------------------------------
 -- 企业微信消息-信息表
 DROP TABLES IF EXISTS `salary_qywx_message`;

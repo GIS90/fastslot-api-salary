@@ -43,6 +43,8 @@ __all__ = [
     "SalaryDtalkRobotSelectModel",
     "SalaryDtalkSendModel",
     "SalaryDtalkResendModel",
+    "SalaryDtalkTemplateSaveModel",
+    "SalaryDtalkTemplatePreviewModel",
 ]
 
 
@@ -158,6 +160,25 @@ class SalaryDtalkResendModel(baseModel):
                     {"sheet": "0", "users": ["user001"]},
                     {"sheet": "1", "users": ["user002"]}
                 ]
+            }
+        }
+    }
+
+
+class SalaryDtalkTemplateSaveModel(baseModel):
+    # md5: str = Field(..., min_length=1, max_length=64, description="数据Md5-Id")
+    title_level: str = Field(default="###", alias="titleLevel", min_length=1, max_length=35, description="标题级别")
+    detail_dot: bool = Field(default=True, alias="detailDot", description="明细内容前面是否有圆点标识")
+    ending: str = Field(default="", max_length=255, description="结束语，最多255字符")
+
+    model_config = {
+        "populate_by_name": True,
+        "json_schema_extra": {
+            "example": {
+                "md5": "AAAAAAAAAA",
+                "titleLevel": "###",
+                "detailDot": True,
+                "ending": "如有疑问，请联系HR"
             }
         }
     }

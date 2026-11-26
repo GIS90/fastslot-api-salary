@@ -28,7 +28,7 @@ Life is short, I use Python.
 
 ------------------------------------------------
 """
-from typing import List
+from typing import List, Dict
 from deploy.utils.enumeration import XtbReportKey
 
 
@@ -38,3 +38,11 @@ REPORT_NOT_SELECTION_LIST: List = [XtbReportKey.SystemMainMenu]
 
 # 表格格式
 EXCEL_FORMAT: List[str] = [".xls", ".xlsx"]
+
+
+# 默认钉钉模板
+DEFAULT_DTALK_TEMPLATE: Dict = {
+    "title_level": "###",
+    "detail_dot": True,
+    "ending": "感谢您的辛勤付出，祝您工作愉快！如对本月薪资明细有任何疑问，请随时联系薪酬福利组（联系人：XXX，分机号：XXX），我们将竭诚为您解答。"
+}

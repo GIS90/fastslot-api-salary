@@ -248,7 +248,7 @@ def register_app_middleware(app: FastAPI, app_headers: Dict):
     app.add_middleware(
         CORSMiddleware,
         allow_origins=__APP_CORS_ORIGIN,
-        allow_credentials=True,  # 认证
+        allow_credentials=False,  # 前端使用 X-Token 自定义头传递认证，不依赖 Cookie 凭证
         allow_methods=__APP_REQUEST_METHOD,     # 方法
         allow_headers=["*"]      # Headers信息
     )

@@ -45,7 +45,10 @@ from deploy.config import (
 )
 from deploy.curd.salary_dtalk_message import SalaryDtalkMessageCurd
 from deploy.curd.salary_dtalk_robot import SalaryDtalkRobotCurd
-from deploy.schema.dao.salary_dtalk import SalaryDtalkMessageModel, SalaryDtalkRobotModel
+from deploy.curd.salary_dtalk_template import SalaryDtalkTemplateCurd
+from deploy.schema.dao.salary_dtalk import (
+    SalaryDtalkMessageModel, SalaryDtalkRobotModel, SalaryDtalkTemplateModel
+)
 from deploy.service.system.config.report import SystemConfigReportService
 from deploy.utils.status import Status, SuccessStatus, FailureStatus
 from deploy.utils.status_value import StatusCode as status_code
@@ -65,6 +68,7 @@ from deploy.delib.excel_lib import ExcelLib
 from deploy.utils.variable import EXCEL_FORMAT
 from deploy.delib.dingtalk_lib import DingtalkLib
 from deploy.utils.logger import logger as LOG
+from deploy.utils.variable import DEFAULT_DTALK_TEMPLATE
 
 
 class SalaryNotifyDtalkService:
@@ -74,6 +78,7 @@ class SalaryNotifyDtalkService:
         self.db: AsyncSession = db_connection
         self.salary_dtalk_message_curd: SalaryDtalkMessageCurd = SalaryDtalkMessageCurd()
         self.salary_dtalk_robot_curd: SalaryDtalkRobotCurd = SalaryDtalkRobotCurd()
+        self.salary_dtalk_template_curd: SalaryDtalkTemplateCurd = SalaryDtalkTemplateCurd()
         self.system_config_report_service: SystemConfigReportService = SystemConfigReportService(db_connection=db_connection)
         self.upload_utils: uploadUtils = uploadUtils()
         self.excel_lib: ExcelLib = ExcelLib()
@@ -325,19 +330,28 @@ class SalaryNotifyDtalkService:
             return []
 
     @staticmethod
-    def __format_message(content: Dict, title: str) -> Dict:
-        title = title or f"{get_now()}【自动化提醒】"
-        text = f"### {title}"
+    def __format_message(content: Dict, title: str, template: Optional[Dict] = None) -> Dict:
+        title = title or f"{get_now(format_="%Y-%m-%d %H:%M:%S")}【自动化消息提醒】"
+        template = template or DEFAULT_DTALK_TEMPLATE       # 如果没有取默认值
+        title_level = template.get("title_level")
+        detail_dot = template.get("detail_dot", True)
+        ending = template.get("ending")
+        text = f"{title_level} {title}  \n"
         for k, v in (content or {}).items():
             if not k and not v:
                 continue
             if isinstance(v, float):
                 v = round(v, 2)
-            text += f"  \n  - {k}: {v}"
-        # return {"title": f"{title}    详情...", "text": text}
+            dot = "- " if detail_dot else ""
+            text += f"{dot}{k}: {v}  \n"
+        if ending:
+            text += f"\n***\n\n{ending}"
         return {"title": title, "text": text}
 
-    def __send_by_robot(self, app_key: str, app_secret: str, rows: List[Dict], title: str) -> Tuple[int, int]:
+    def __send_by_robot(
+            self, app_key: str, app_secret: str, rows: List[Dict], title: str,
+            template: Optional[Dict] = None
+    ) -> Tuple[int, int]:
         """同步方法：在线程池中执行钉钉发送，返回(成功数, 失败数)，-1表示Token失败"""
         dtalk_api = DingtalkLib(app_key=app_key, app_secret=app_secret)
         if not dtalk_api.access_token:
@@ -349,7 +363,7 @@ class SalaryNotifyDtalkService:
         for row in rows:
             try:
                 result = dtalk_api.robot2send(
-                    message=self.__format_message(content=row.get("data"), title=title),
+                    message=self.__format_message(content=row.get("data"), title=title, template=template),
                     to_id=row.get("id")
                 )
                 result_dict = result.dict()
@@ -753,6 +767,43 @@ class SalaryNotifyDtalkService:
             "robotEnums": robot_enums
         })
 
+    async def __template_dict(self, rtx_id: str, model: Optional[SalaryDtalkTemplateModel] = None) -> Dict:
+        model = model or await self.salary_dtalk_template_curd.one(db=self.db, rtx_id=rtx_id)
+        if not model:
+            return dict(DEFAULT_DTALK_TEMPLATE)
+        return {
+            "title_level": model.title_level or DEFAULT_DTALK_TEMPLATE["title_level"],
+            "detail_dot": bool(model.detail_dot) if model.detail_dot is not None else True,
+            "ending": model.ending or DEFAULT_DTALK_TEMPLATE["ending"]
+        }
+
+    async def template_detail(self, rtx_id: str) -> Status:
+        return SuccessStatus(data=await self.__template_dict(rtx_id=rtx_id))
+
+    async def template_save(self, rtx_id: str, params: Dict) -> Status:
+        model: Optional[SalaryDtalkTemplateModel] = await self.salary_dtalk_template_curd.one(
+            db=self.db, rtx_id=rtx_id
+        )
+        # 不存在代表新增
+        is_new: bool = model is None
+        if is_new:
+            model: SalaryDtalkTemplateModel = await self.salary_dtalk_template_curd.new_model()
+            model.md5 = generator_md5(f"{rtx_id}-salary-dtalk-template")
+            model.create_rtx = rtx_id
+            model.create_time = get_now()
+            model.status = False
+        model.title_level = str(params.get("title_level") or DEFAULT_DTALK_TEMPLATE["title_level"])
+        model.detail_dot = bool(params.get("detail_dot", True))
+        model.ending = str(params.get("ending") or "")[:255]
+        model.update_rtx = rtx_id
+        model.update_time = get_now()
+        if is_new:
+            await self.salary_dtalk_template_curd.add(db=self.db, model=model)
+        else:
+            await self.salary_dtalk_template_curd.update(db=self.db, model=model)
+        await self.db.commit()
+        return SuccessStatus()
+
     async def send(self, rtx_id: str, params: Dict) -> Status:
         # 消息数据
         __flag, message_model = await self.__get_alive_message(params.get("md5"))
@@ -782,6 +833,7 @@ class SalaryNotifyDtalkService:
 
         set_columns: Dict = self.__json_dict(value=message_model.set_column)
         set_titles: Dict = self.__json_dict(value=message_model.set_title)
+        template: Dict = await self.__template_dict(rtx_id=rtx_id)
         sheet_names: Dict = self.__sheet_names(model=message_model)
 
         __results: List[Dict] = []
@@ -807,7 +859,8 @@ class SalaryNotifyDtalkService:
                 robot_model.key,
                 robot_model.secret,
                 rows,
-                set_titles.get(__sheet) or ""
+                set_titles.get(__sheet) or "",
+                template
             )
             if success_list == -1:
                 return FailureStatus(
@@ -876,6 +929,7 @@ class SalaryNotifyDtalkService:
         set_columns: Dict = self.__json_dict(message_model.set_column)
         set_titles: Dict = self.__json_dict(message_model.set_title)
         sheet_names: Dict = self.__sheet_names(message_model)
+        template: Dict = await self.__template_dict(rtx_id=rtx_id)
 
         rows_by_sheet: Dict[str, List[Dict]] = {}
         for sheet_key, target_ids in target_map.items():
@@ -902,7 +956,7 @@ class SalaryNotifyDtalkService:
         for sheet_key, rows in rows_by_sheet.items():
             success_list, failure_list = await run_in_threadpool(
                 self.__send_by_robot, robot_model.key, robot_model.secret,
-                rows, set_titles.get(sheet_key) or ""
+                rows, set_titles.get(sheet_key) or "", template
             )
             if success_list == -1:
                 return FailureStatus(

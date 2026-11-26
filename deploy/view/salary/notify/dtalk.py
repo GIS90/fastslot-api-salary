@@ -47,7 +47,8 @@ from deploy.schema.po.salary_notify_dtalk import (
     SalaryDtalkRobotUpdateModel,
     SalaryDtalkRobotSelectModel,
     SalaryDtalkSendModel,
-    SalaryDtalkResendModel
+    SalaryDtalkResendModel,
+    SalaryDtalkTemplateSaveModel
 )
 from deploy.schema.po.x import RequestMd5Models
 
@@ -169,6 +170,24 @@ async def resend(
         channel="dtalk", action="resend", md5=payload.get("md5") or "", owner=token_rtx_id)
     background_tasks.add_task(run_notify_task, task_id, "dtalk", "resend", token_rtx_id, payload)
     return SuccessStatus(data={"taskId": task_id, "status": NotifyTaskStatus.PENDING})
+
+
+# - - - - - - - - - - - - - - - - - - - - 消息模板配置 - - - - - - - - - - - - - - - - - - - -
+@router.get("/dtalk.messageTemplate", summary="消息模板详情")
+async def message_template_detail(
+    token_rtx_id: str = Depends(depend_token_rtx),
+    service: SalaryNotifyDtalkService = Depends(get_service)
+) -> Status:
+    return await service.template_detail(rtx_id=token_rtx_id)
+
+
+@router.post("/dtalk.messageTemplate", summary="保存消息模板")
+async def message_template_save(
+    params: Annotated[SalaryDtalkTemplateSaveModel, Body()],
+    token_rtx_id: str = Depends(depend_token_rtx),
+    service: SalaryNotifyDtalkService = Depends(get_service)
+) -> Status:
+    return await service.template_save(rtx_id=token_rtx_id, params=params.model_dump())
 
 
 # - - - - - - - - - - - - - - - - - - - - 机器人配置 - - - - - - - - - - - - - - - - - - - -
