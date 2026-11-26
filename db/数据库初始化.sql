@@ -41,7 +41,7 @@ insert into
 xtb_user(rtx_id, md5, name, `password`, email , phone, avatar, introduction, role, department, create_rtx, status)
 VALUES
 ('admin', '21232f297a57a5a743894a0e4a801fc3', '系统管理员', 'e10adc3949ba59abbe56e057f20f883e', 'gaoming971366@163.com', '13051355646',
-'http://pygo2.top/images/article_github.jpg', 'ADMIN系统管理员', 'ADMIN', '63a9f0ea7bb98050796b649e85481845','admin', FALSE);
+'http://2lstore.pygo.space/templates/default.png', 'ADMIN系统管理员', 'ADMIN', '63a9f0ea7bb98050796b649e85481845','admin', FALSE);
 -- = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = =
 -- 系统表-请求表
 -- create && index
