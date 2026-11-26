@@ -286,7 +286,7 @@ insert into xtb_xtcs(`key`, `md5`, `remark`, `value`, `type`, `create_rtx`, `loc
 ('SYSTEM-SUMMARY', 'b48ef16d13363753454a38b1ccf255a4', '系统登录页信息展示：系统简述', '智慧前行，合适的工具能让复杂变简单、让重复变高效。总有一款，让工作更轻松，助你提质增效，把时间留给更有价值的事。', 'VALUE', 'admin', False, False, 12),
 ('SYSTEM-FAVICON-ICON', '1891ea86f89e5c9de43d7ffb64376409', '系统FAVICON图标文件配置：缩略图ICO格式', 'http://2lstore.pygo.space/templates/logo_z.ico', 'FILE', 'admin', False, False, 13),
 ('SYSTEM-LOGO-ICON', 'cac2fa999e2ed5057f28f2e979b52f28', '系统LOGO图标文件配置：建议无背景图片PNG', 'http://2lstore.pygo.space/templates/logo_z.png', 'FILE', 'admin', False, False, 14),
-('SYSTEM-LOADING-ICON', '47b4c3a1ad843329bd29ae81ad1cbfb3', '系统刷新图标文件配置：建议使用阿里矢量图标库（https://www.iconfont.cn/）', 'http://2lstore.pygo.space/templates/loading-excavator.png', 'FILE', 'admin', False, False, 15),
+('SYSTEM-LOADING-ICON', '47b4c3a1ad843329bd29ae81ad1cbfb3', '系统刷新图标文件配置：建议使用阿里矢量图标库（https://www.iconfont.cn/）', 'http://2lstore.pygo.space/templates/loading-hamburger.png', 'FILE', 'admin', False, False, 15),
 ('HOME-TIP-MORNING', '16d037c51df631d8c4260f04bdbee199', '系统登录温馨提示：凌晨6点～中午12点', '希望您有一个元气满满的早晨，充满动力地开始新的一天，加油哦！', 'VALUE', 'admin', False, False, 16),
 ('HOME-TIP-NOON', 'a6856a3069a3fcb0201dd43a8cc382f0', '系统登录温馨提示：中午12点～下午14点', '忙碌了一上午，确实应该适当休息一下，记得按时吃午饭，补充能量才能更好地完成下午的工作！', 'VALUE', 'admin', False, False, 17),
 ('HOME-TIP-AFTERNOON', 'a262837654996d535aa3f3790a6eba4f', '系统登录温馨提示：下午14点～下午18点', '下午是继续推进各项任务的好时间，保持专注和效率，希望您能够保持良好的状态，顺利完成每一天的目标！', 'VALUE', 'admin', False, False, 18),
