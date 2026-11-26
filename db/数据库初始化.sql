@@ -192,11 +192,11 @@ VALUES
 (25, '财务', 'Finance', '/finance', 1, 1, 'c482980d384a9d0e7bc39e1140270870', '/finance', FALSE, '', 'Coin', TRUE, FALSE, FALSE, 'MENU', TRUE, 3000, 'admin', FALSE, FALSE, ''),
 -- = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = =
 --   > 驾驶舱[二级菜单]
-(26, '驾驶舱', 'FinanceDesktop', '/finance/desktop', 25, 2, '1671a094d6ebc2fdf2bf3d5960344957', '/finance/desktop/index', FALSE, '', 'PieChart', TRUE, FALSE, FALSE, 'MENU', TRUE, 3100, 'admin', FALSE, FALSE, 'NEW'),
+(26, '驾驶舱', 'FinanceDesktop', '/finance/desktop', 25, 2, '1671a094d6ebc2fdf2bf3d5960344957', '/finance/desktop/index', FALSE, '', 'PieChart', TRUE, FALSE, FALSE, 'MENU', TRUE, 3100, 'admin', FALSE, FALSE, ''),
 --   > 记账本[二级菜单]
-(27, '记账本', 'FinanceCashBook', '/finance/cashbook', 25, 2, 'a1933b994fc52f72f6b2aa1c784a123a', '/finance/cashbook/index', FALSE, '', 'Notebook', TRUE, FALSE, FALSE, 'MENU', TRUE, 3200, 'admin', FALSE, FALSE, 'NEW'),
+(27, '记账本', 'FinanceCashBook', '/finance/cashbook', 25, 2, 'a1933b994fc52f72f6b2aa1c784a123a', '/finance/cashbook/index', FALSE, '', 'Notebook', TRUE, FALSE, FALSE, 'MENU', TRUE, 3200, 'admin', FALSE, FALSE, ''),
 --   > 表格工具[二级菜单]
-(28, '日常费用', 'FinanceDaily', '/finance/daily', 25, 2, '796e760873f7a3d8af311e7da970fa09', '/finance/daily', FALSE, '', 'Calendar', TRUE, FALSE, FALSE, 'MENU', TRUE, 3300, 'admin', FALSE, FALSE, 'NEW'),
+(28, '日常费用', 'FinanceDaily', '/finance/daily', 25, 2, '796e760873f7a3d8af311e7da970fa09', '/finance/daily', FALSE, '', 'Calendar', TRUE, FALSE, FALSE, 'MENU', TRUE, 3300, 'admin', FALSE, FALSE, ''),
 --   >> [三级级菜单]
 (29, '收入来源', 'FinanceDailyIncome', '/finance/daily/income', 28, 3, '8892e032777d8ec0f2d276b10ff57f81', '/finance/daily/income/index', FALSE, '', '', TRUE, FALSE, FALSE, 'MENU', TRUE, 3301, 'admin', FALSE, TRUE, ''),
 (30, '支出记录', 'FinanceDailyPay', '/finance/daily/pay', 28, 3, 'f4400db1e7d6e32527118a27e9d58cb6', '/finance/daily/pay/index', FALSE, '', '', TRUE, FALSE, FALSE, 'MENU', TRUE, 3302, 'admin', FALSE, TRUE, ''),
@@ -207,9 +207,9 @@ VALUES
 (32, '日报', 'Diary', '/diary', 1, 1, 'edcf7eb3a7d5eab2be6688cb3e59fcee', '/diary', FALSE, '', 'Flag', TRUE, FALSE, FALSE, 'MENU', TRUE, 4000, 'admin', FALSE, FALSE, ''),
 -- = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = =
 --   > 驾驶舱[二级菜单]
-(33, '工作日报', 'DiaryWork', '/diary/work', 32, 2, '75bf5f6f679a0c19de96d02f73d81265', '/diary/work/index', FALSE, '', 'Sunny', TRUE, FALSE, FALSE, 'MENU', TRUE, 4001, 'admin', FALSE, FALSE, 'NEW'),
+(33, '工作日报', 'DiaryWork', '/diary/work', 32, 2, '75bf5f6f679a0c19de96d02f73d81265', '/diary/work/index', FALSE, '', 'Sunny', TRUE, FALSE, FALSE, 'MENU', TRUE, 4001, 'admin', FALSE, FALSE, ''),
 --   > 记账本[二级菜单]
-(34, '随笔', 'DiaryJotter', '/diary/jotter', 32, 2, '212deeba5e5b83cb9535a59a9b997dd4', '/diary/jotter/index', FALSE, '', 'MoonNight', TRUE, FALSE, FALSE, 'MENU', TRUE, 4002, 'admin', FALSE, FALSE, 'NEW'),
+(34, '随笔', 'DiaryJotter', '/diary/jotter', 32, 2, '212deeba5e5b83cb9535a59a9b997dd4', '/diary/jotter/index', FALSE, '', 'MoonNight', TRUE, FALSE, FALSE, 'MENU', TRUE, 4002, 'admin', FALSE, FALSE, ''),
 
 
 -- 系统模块[一级菜单]
@@ -222,7 +222,7 @@ VALUES
 (38, '头像管理', 'SystemOpsAvatar', '/system/ops/avatar', 36, 3, 'eafdc02f3b847285bf1815f55f1f4e46', '/system/ops/avatar/index', FALSE, '', '', TRUE, FALSE, FALSE, 'MENU', TRUE, 10102, 'admin', FALSE, TRUE, ''),
 (39, '系统日志', 'SystemOpsLog', '/system/ops/log', 36, 3, 'fa83d9352d3c8fab04893bbf60be7e06', '/system/ops/log/index', FALSE, '', '', TRUE, FALSE, FALSE, 'MENU', TRUE, 10103, 'admin', FALSE, TRUE, ''),
 (40, '任务中心', 'SystemOpsTask', '/system/ops/task', 36, 3, '0d5939c51f761fe1d7fe3c9409577a6f', '/system/ops/task/index', FALSE, '', '', TRUE, FALSE, FALSE, 'MENU', TRUE, 10104, 'admin', FALSE, TRUE, ''),
-(53, '缓存管理', 'SystemOpsRedis', '/system/ops/redis', 36, 3, '94ba664e9abb71b1c780297ebbdeb52e', '/system/ops/redis/index', FALSE, '', '', TRUE, FALSE, FALSE, 'MENU', TRUE, 10105, 'admin', FALSE, TRUE, 'R'),
+(53, '缓存管理', 'SystemOpsRedis', '/system/ops/redis', 36, 3, '94ba664e9abb71b1c780297ebbdeb52e', '/system/ops/redis/index', FALSE, '', '', TRUE, FALSE, FALSE, 'MENU', TRUE, 10105, 'admin', FALSE, TRUE, 'NEW'),
 -- * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * *
 --   > 系统维护[二级菜单]
 (41, '系统配置', 'SystemConfig', '/system/config', 35, 2, 'a59948b9e45358eaaaa1b13d9cedc248', '/system/config', FALSE, '', 'SetUp', TRUE, FALSE, FALSE, 'MENU', TRUE, 10200, 'admin', FALSE, FALSE, ''),
