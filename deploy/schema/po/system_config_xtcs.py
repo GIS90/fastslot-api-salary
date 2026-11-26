@@ -40,7 +40,7 @@ __all__ = ["XtbXtcsAddModel", "XtbXtcsUpdateModel"]
 
 class __XtbXtcsBaseModel(baseModel):
     type: str = Field("VALUE", max_length=35, description="参数类型", alias="type")
-    remark: str = Field(..., min_length=1, max_length=35, description="参数说明", alias="remark")
+    remark: str = Field(..., min_length=1, max_length=55, description="参数说明", alias="remark")
     value: str = Field(..., min_length=1, max_length=255, description="参数值", alias="value")
     order_id: int = Field(..., description="排序编号", alias="orderId")
 

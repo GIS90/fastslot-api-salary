@@ -320,7 +320,9 @@ class SystemConfigXtcsService:
             XtbXtcsKEY.SYSTEM_VERSION.value,
             XtbXtcsKEY.SYSTEM_FEATURE.value,
             XtbXtcsKEY.SYSTEM_SUMMARY.value,
-            XtbXtcsKEY.SYSTEM_LOADING.value
+            XtbXtcsKEY.SYSTEM_FAVICON_ICON.value,
+            XtbXtcsKEY.SYSTEM_LOGO_ICON.value,
+            XtbXtcsKEY.SYSTEM_LOADING_ICON.value,
         ]
         models = await self.xtb_xtcs_curd.list_by_keys(db=self.db, key_list=_key_list)
         if not models:
@@ -336,7 +338,11 @@ class SystemConfigXtcsService:
                 _d["feature"] = getattr(model, "value")
             elif getattr(model, "key") == XtbXtcsKEY.SYSTEM_SUMMARY.value:
                 _d["summary"] = getattr(model, "value")
-            elif getattr(model, "key") == XtbXtcsKEY.SYSTEM_LOADING.value:
+            elif getattr(model, "key") == XtbXtcsKEY.SYSTEM_FAVICON_ICON.value:
+                _d["favicon"] = getattr(model, "value")
+            elif getattr(model, "key") == XtbXtcsKEY.SYSTEM_LOGO_ICON.value:
+                _d["logo"] = getattr(model, "value")
+            elif getattr(model, "key") == XtbXtcsKEY.SYSTEM_LOADING_ICON.value:
                 _d["loading"] = getattr(model, "value")
         else:
             return SuccessStatus(data=_d)
