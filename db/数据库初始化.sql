@@ -338,7 +338,7 @@ insert into csb_enum_key(`key`, `md5`, `value`, `lock`, `status`, `create_rtx`, 
 ('avatar-type', '7f3a9c2e1b8d4f6a0c5e9b2d7a1f3c8e', '头像类型', False, False, 'admin', 12),
 ('xtcs-type', '8621ffdbc5698829397d97767ac13db3', '系统参数类型', False, False, 'admin', 13),
 ('redis-match', 'f4722fc556c2837ca6afc1f5aeb380a7', 'Redis缓存匹配方式', False, False, 'admin', 14),
-('salary-title-level', 'dc749f934e65c1ab58c8f0156f78f19a', '工资模板消息标题的级别', False, False, 'admin', 15);
+('salary-title-level', 'dc749f934e65c1ab58c8f0156f78f19a', '工资消息标题级别', False, False, 'admin', 15);
 
 -- CSB_ENUM_VALUE枚举 Value表
 -- create table && index
@@ -858,6 +858,28 @@ CREATE TABLE `salary_qywx_robot`  (
 ) COMMENT='企业微信消息-机器人配置表';
 
 CREATE UNIQUE INDEX salary_qywx_robot_index ON salary_qywx_robot (`md5`);
+-- ----------------------------------------------------------------------------------------------
+-- 企业微信消息-消息模板配置表
+DROP TABLE IF EXISTS `salary_qywx_template`;
+
+CREATE TABLE `salary_qywx_template`  (
+    `id` int NOT NULL AUTO_INCREMENT COMMENT '主键，自增ID',
+    `md5` varchar(64) NOT NULL UNIQUE COMMENT '数据唯一标识：MD5-ID',
+    `title_level` varchar(35) NOT NULL DEFAULT '###' COMMENT '标题级别，来自salary-title-level枚举value',
+    `detail_dot` bool DEFAULT TRUE COMMENT '明细内容前是否带圆点标识',
+    `ending` varchar(255) DEFAULT '' COMMENT '结束语，最多255字符',
+    `create_rtx` varchar(35) COMMENT '创建用户RTX-ID，模板按用户隔离',
+    `create_time` datetime DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
+    `update_rtx` varchar(35) COMMENT '更新用户RTX-ID',
+    `update_time` datetime COMMENT '更新时间',
+    `delete_rtx` varchar(35) COMMENT '删除用户RTX-ID',
+    `delete_time` datetime COMMENT '删除时间',
+    `status` bool DEFAULT FALSE COMMENT '数据状态：1删除；0正常（默认）',
+
+    PRIMARY KEY (`id`)
+) COMMENT='企业微信消息-消息模板配置表';
+
+CREATE UNIQUE INDEX salary_qywx_template_index ON salary_qywx_template (`md5`);
 -- ----------------------------------------------------------------------------------------------
 -- 邮件消息-信息表
 DROP TABLES IF EXISTS `salary_email_message`;

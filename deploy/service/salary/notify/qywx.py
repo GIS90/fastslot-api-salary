@@ -20,7 +20,6 @@ python version:
 """
 import os
 import json
-import hashlib
 import xlrd
 import openpyxl
 from typing import Dict, List, Optional, Tuple, Any, Literal
@@ -34,7 +33,10 @@ from deploy.config import (
 )
 from deploy.curd.salary_qywx_message import SalaryQywxMessageCurd
 from deploy.curd.salary_qywx_robot import SalaryQywxRobotCurd
-from deploy.schema.dao.salary_qywx import SalaryQywxMessageModel, SalaryQywxRobotModel
+from deploy.curd.salary_qywx_template import SalaryQywxTemplateCurd
+from deploy.schema.dao.salary_qywx import (
+    SalaryQywxMessageModel, SalaryQywxRobotModel, SalaryQywxTemplateModel
+)
 from deploy.service.system.config.report import SystemConfigReportService
 from deploy.utils.status import Status, SuccessStatus, FailureStatus
 from deploy.utils.status_value import StatusCode as status_code
@@ -51,7 +53,7 @@ from deploy.schema.dto.salary_qywx import (
 from deploy.utils.exception import ReportNotColumnException
 from deploy.utils.upload import uploadUtils
 from deploy.delib.excel_lib import ExcelLib
-from deploy.utils.variable import EXCEL_FORMAT
+from deploy.utils.variable import EXCEL_FORMAT, DEFAULT_QYWX_TEMPLATE
 from deploy.delib.qywx_lib import QYWXMessageLib
 from deploy.utils.logger import logger as LOG
 
@@ -66,6 +68,7 @@ class SalaryNotifyQywxService:
         self.db: AsyncSession = db_connection
         self.salary_qywx_message_curd: SalaryQywxMessageCurd = SalaryQywxMessageCurd()
         self.salary_qywx_robot_curd: SalaryQywxRobotCurd = SalaryQywxRobotCurd()
+        self.salary_qywx_template_curd: SalaryQywxTemplateCurd = SalaryQywxTemplateCurd()
         self.system_config_report_service: SystemConfigReportService = SystemConfigReportService(db_connection=db_connection)
         self.upload_utils: uploadUtils = uploadUtils()
         self.excel_lib: ExcelLib = ExcelLib()
@@ -328,20 +331,28 @@ class SalaryNotifyQywxService:
             return []
 
     @classmethod
-    def __format_message(cls, content: Dict, title: str) -> str:
+    def __format_message(cls, content: Dict, title: str, template: Optional[Dict] = None) -> str:
         """生成企业微信 markdown 文本内容
 
         注意：企业微信 markdown 消息的 content 字段必须是字符串
         """
         title = title or f"{get_now()}【自动化提醒】"
-        lines: List[str] = [f"### {title}"]
+        template = template or DEFAULT_QYWX_TEMPLATE
+        title_level = template.get("title_level") or DEFAULT_QYWX_TEMPLATE["title_level"]
+        detail_dot = template.get("detail_dot", True)
+        ending = template.get("ending") or ""
+        lines: List[str] = [f"{title_level} {title}"]
         for k, v in (content or {}).items():
             if not k and not v:
                 continue
             if isinstance(v, float):
                 v = round(v, 2)
-            lines.append(f"- {k}: {v}")
+            dot = "- " if detail_dot else ""
+            lines.append(f"{dot}{k}: {v}")
         text = "\n".join(lines)
+        if ending:
+            # 企业微信 markdown 对 ---/*** 支持不稳定，使用文本横线更可靠
+            text += f"\n\n——————\n\n{ending}"
         # 企业微信markdown最大4096字节，超长时截断保证发送成功
         encoded = text.encode("utf-8")
         if len(encoded) > cls.MAX_CONTENT_BYTES:
@@ -372,7 +383,7 @@ class SalaryNotifyQywxService:
 
     def __send_by_robot(
         self, corp_id: str, secret: str, agent_id: str,
-        rows: List[Dict], title: str
+        rows: List[Dict], title: str, template: Optional[Dict] = None
     ) -> Tuple[Any, List]:
         """同步方法：在线程池中执行企业微信发送，返回(成功名单, 失败名单)，-1表示Token失败"""
         try:
@@ -391,7 +402,7 @@ class SalaryNotifyQywxService:
             try:
                 result = qywx_api.send(
                     to_user=[row.get("id")],
-                    content={"data": self.__format_message(content=row.get("data"), title=title)},
+                    content={"data": self.__format_message(content=row.get("data"), title=title, template=template)},
                     stype=self.SEND_DEFAULT_TYPE
                 )
                 result_dict = self.__parse_lib_result(result)
@@ -795,6 +806,49 @@ class SalaryNotifyQywxService:
             "robotEnums": robot_enums
         })
 
+    async def __template_dict(self, rtx_id: str, model: Optional[SalaryQywxTemplateModel] = None) -> Dict:
+        model = model or await self.salary_qywx_template_curd.one(db=self.db, rtx_id=rtx_id)
+        if not model:
+            return dict(DEFAULT_QYWX_TEMPLATE)
+        return {
+            "title_level": model.title_level or DEFAULT_QYWX_TEMPLATE["title_level"],
+            "detail_dot": bool(model.detail_dot) if model.detail_dot is not None else True,
+            "ending": model.ending or DEFAULT_QYWX_TEMPLATE["ending"]
+        }
+
+    @staticmethod
+    def __template_view_dict(template: Dict) -> Dict:
+        return {
+            "titleLevel": template.get("title_level") or DEFAULT_QYWX_TEMPLATE["title_level"],
+            "detailDot": bool(template.get("detail_dot", True)),
+            "ending": template.get("ending") or ""
+        }
+
+    async def template_detail(self, rtx_id: str) -> Status:
+        template = await self.__template_dict(rtx_id=rtx_id)
+        return SuccessStatus(data=self.__template_view_dict(template))
+
+    async def template_save(self, rtx_id: str, params: Dict) -> Status:
+        model: Optional[SalaryQywxTemplateModel] = await self.salary_qywx_template_curd.one(
+            db=self.db, rtx_id=rtx_id
+        )
+        is_new = model is None
+        if is_new:
+            model: SalaryQywxTemplateModel = await self.salary_qywx_template_curd.new_model()   # 新增创建新模型
+            model.md5 = generator_md5(f"{rtx_id}-salary-qywx-template")
+            model.create_rtx = rtx_id
+            model.create_time = get_now()
+            model.status = False
+        model.title_level = str(params.get("title_level") or DEFAULT_QYWX_TEMPLATE["title_level"])
+        model.detail_dot = bool(params.get("detail_dot", True))
+        model.ending = str(params.get("ending") or "")[:255]
+        model.update_rtx = rtx_id
+        model.update_time = get_now()
+        await self.salary_qywx_template_curd.add(db=self.db, model=model) if is_new \
+            else await self.salary_qywx_template_curd.update(db=self.db, model=model)
+        await self.db.commit()
+        return SuccessStatus()
+
     async def send(self, rtx_id: str, params: Dict) -> Status:
         __flag_message, message_model = await self.__get_alive_message(params.get("md5"))
         if not __flag_message: return message_model
@@ -824,6 +878,7 @@ class SalaryNotifyQywxService:
         set_columns: Dict = self.__json_dict(message_model.set_column)
         set_titles: Dict = self.__json_dict(message_model.set_title)
         sheet_names: Dict = self.__sheet_names(message_model)
+        template: Dict = await self.__template_dict(rtx_id=rtx_id)
 
         __results: List[Dict] = []
         __number: int = 0
@@ -856,7 +911,8 @@ class SalaryNotifyQywxService:
                 robot_model.secret,
                 robot_model.agent_id,
                 rows,
-                set_titles.get(__sheet) or ""
+                set_titles.get(__sheet) or "",
+                template
             )
             if success_list == -1:
                 return FailureStatus(
@@ -926,6 +982,7 @@ class SalaryNotifyQywxService:
         set_columns: Dict = self.__json_dict(message_model.set_column)
         set_titles: Dict = self.__json_dict(message_model.set_title)
         sheet_names: Dict = self.__sheet_names(message_model)
+        template: Dict = await self.__template_dict(rtx_id=rtx_id)
 
         rows_by_sheet: Dict[str, List[Dict]] = {}
         for sheet_key, target_ids in target_map.items():
@@ -952,7 +1009,7 @@ class SalaryNotifyQywxService:
         for sheet_key, rows in rows_by_sheet.items():
             success_list, failure_list = await run_in_threadpool(
                 self.__send_by_robot, robot_model.key, robot_model.secret,
-                robot_model.agent_id, rows, set_titles.get(sheet_key) or ""
+                robot_model.agent_id, rows, set_titles.get(sheet_key) or "", template
             )
             if success_list == -1:
                 return FailureStatus(

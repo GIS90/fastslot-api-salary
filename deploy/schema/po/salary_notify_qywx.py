@@ -31,6 +31,7 @@ __all__ = [
     "SalaryQywxRobotSelectModel",
     "SalaryQywxSendModel",
     "SalaryQywxResendModel",
+    "SalaryQywxTemplateSaveModel",
 ]
 
 
@@ -146,6 +147,23 @@ class SalaryQywxResendModel(baseModel):
                     {"sheet": "0", "users": ["user001"]},
                     {"sheet": "1", "users": ["user002"]}
                 ]
+            }
+        }
+    }
+
+
+class SalaryQywxTemplateSaveModel(baseModel):
+    title_level: str = Field(default="###", alias="titleLevel", min_length=1, max_length=35, description="标题级别")
+    detail_dot: bool = Field(default=True, alias="detailDot", description="明细内容前面是否有圆点标识")
+    ending: str = Field(default="", max_length=255, description="结束语，最多255字符")
+
+    model_config = {
+        "populate_by_name": True,
+        "json_schema_extra": {
+            "example": {
+                "titleLevel": "###",
+                "detailDot": True,
+                "ending": "如有疑问，请联系HR"
             }
         }
     }

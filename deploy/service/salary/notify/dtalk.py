@@ -32,7 +32,6 @@ Life is short, I use python.
 """
 import os
 import json
-import hashlib
 import xlrd
 import openpyxl
 from typing import Dict, List, Optional, Tuple, Any, Literal
@@ -768,9 +767,9 @@ class SalaryNotifyDtalkService:
         })
 
     async def __template_dict(self, rtx_id: str, model: Optional[SalaryDtalkTemplateModel] = None) -> Dict:
-        model = model or await self.salary_dtalk_template_curd.one(db=self.db, rtx_id=rtx_id)
+        model: SalaryDtalkTemplateModel | None = model or await self.salary_dtalk_template_curd.one(db=self.db, rtx_id=rtx_id)
         if not model:
-            return dict(DEFAULT_DTALK_TEMPLATE)
+            return Dict(DEFAULT_DTALK_TEMPLATE)
         return {
             "title_level": model.title_level or DEFAULT_DTALK_TEMPLATE["title_level"],
             "detail_dot": bool(model.detail_dot) if model.detail_dot is not None else True,
@@ -787,7 +786,7 @@ class SalaryNotifyDtalkService:
         # 不存在代表新增
         is_new: bool = model is None
         if is_new:
-            model: SalaryDtalkTemplateModel = await self.salary_dtalk_template_curd.new_model()
+            model: SalaryDtalkTemplateModel = await self.salary_dtalk_template_curd.new_model() # 创建新模型数据
             model.md5 = generator_md5(f"{rtx_id}-salary-dtalk-template")
             model.create_rtx = rtx_id
             model.create_time = get_now()
@@ -797,10 +796,8 @@ class SalaryNotifyDtalkService:
         model.ending = str(params.get("ending") or "")[:255]
         model.update_rtx = rtx_id
         model.update_time = get_now()
-        if is_new:
-            await self.salary_dtalk_template_curd.add(db=self.db, model=model)
-        else:
-            await self.salary_dtalk_template_curd.update(db=self.db, model=model)
+        await self.salary_dtalk_template_curd.add(db=self.db, model=model) if is_new \
+            else await self.salary_dtalk_template_curd.update(db=self.db, model=model)
         await self.db.commit()
         return SuccessStatus()
 

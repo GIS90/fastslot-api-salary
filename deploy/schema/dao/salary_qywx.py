@@ -34,7 +34,7 @@ from deploy.schema._dao_base_model import baseModel
 from .common_field import IDField, Md5Field, CUDField, StatusField
 
 
-__all__ = ["SalaryQywxMessageModel", "SalaryQywxRobotModel"]
+__all__ = ["SalaryQywxMessageModel", "SalaryQywxRobotModel", "SalaryQywxTemplateModel"]
 
 
 class SalaryQywxMessageModel(baseModel, IDField, Md5Field, CUDField, StatusField):
@@ -78,6 +78,21 @@ class SalaryQywxRobotModel(baseModel, IDField, Md5Field, CUDField, StatusField):
 
     def __str__(self):
         return f"SalaryQywxRobotModel Class[DB table: {self.__tablename__}], id: {self.id}, name: {self.name}."
+
+    def __repr__(self):
+        return self.__str__()
+
+
+class SalaryQywxTemplateModel(baseModel, IDField, Md5Field, CUDField, StatusField):
+    __tablename__ = 'salary_qywx_template'
+    __table_args__ = ({'comment': '企业微信消息-消息模板配置表'})
+
+    title_level: Mapped[Optional[str]] = mapped_column(name="title_level", type_=String(35), default="###", comment="标题级别，Markdown标题前缀")
+    detail_dot: Mapped[bool] = mapped_column(name="detail_dot", type_=Boolean, default=True, comment="明细内容前是否带圆点标识")
+    ending: Mapped[Optional[str]] = mapped_column(name="ending", type_=String(255), default="", comment="结束语")
+
+    def __str__(self):
+        return f"SalaryQywxTemplateModel Class[DB table: {self.__tablename__}], id: {self.id}, md5: {self.md5}."
 
     def __repr__(self):
         return self.__str__()

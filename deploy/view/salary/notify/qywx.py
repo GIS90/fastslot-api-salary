@@ -35,7 +35,8 @@ from deploy.schema.po.salary_notify_qywx import (
     SalaryQywxRobotUpdateModel,
     SalaryQywxRobotSelectModel,
     SalaryQywxSendModel,
-    SalaryQywxResendModel
+    SalaryQywxResendModel,
+    SalaryQywxTemplateSaveModel
 )
 from deploy.schema.po.x import RequestMd5Models
 
@@ -158,6 +159,24 @@ async def resend(
         channel="qywx", action="resend", md5=payload.get("md5") or "", owner=token_rtx_id)
     background_tasks.add_task(run_notify_task, task_id, "qywx", "resend", token_rtx_id, payload)
     return SuccessStatus(data={"taskId": task_id, "status": NotifyTaskStatus.PENDING})
+
+
+# - - - - - - - - - - - - - - - - - - - - 消息模板配置 - - - - - - - - - - - - - - - - - - - -
+@router.get("/qywx.messageTemplate", summary="消息模板详情")
+async def message_template_detail(
+    token_rtx_id: str = Depends(depend_token_rtx),
+    service: SalaryNotifyQywxService = Depends(get_service)
+) -> Status:
+    return await service.template_detail(rtx_id=token_rtx_id)
+
+
+@router.post("/qywx.messageTemplate", summary="保存消息模板")
+async def message_template_save(
+    params: Annotated[SalaryQywxTemplateSaveModel, Body()],
+    token_rtx_id: str = Depends(depend_token_rtx),
+    service: SalaryNotifyQywxService = Depends(get_service)
+) -> Status:
+    return await service.template_save(rtx_id=token_rtx_id, params=params.model_dump())
 
 
 # - - - - - - - - - - - - - - - - - - - - 机器人配置 - - - - - - - - - - - - - - - - - - - -
