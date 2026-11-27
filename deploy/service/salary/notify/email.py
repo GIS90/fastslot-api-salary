@@ -47,7 +47,10 @@ from deploy.config import (
 )
 from deploy.curd.salary_email_message import SalaryEmailMessageCurd
 from deploy.curd.salary_email_robot import SalaryEmailRobotCurd
-from deploy.schema.dao.salary_email import SalaryEmailMessageModel, SalaryEmailRobotModel
+from deploy.curd.salary_email_template import SalaryEmailTemplateCurd
+from deploy.schema.dao.salary_email import (
+    SalaryEmailMessageModel, SalaryEmailRobotModel, SalaryEmailTemplateModel
+)
 from deploy.service.system.config.report import SystemConfigReportService
 from deploy.utils.status import Status, SuccessStatus, FailureStatus
 from deploy.utils.status_value import StatusCode as status_code
@@ -64,7 +67,7 @@ from deploy.schema.dto.salary_email import (
 from deploy.utils.exception import ReportNotColumnException
 from deploy.utils.upload import uploadUtils
 from deploy.delib.excel_lib import ExcelLib
-from deploy.utils.variable import EXCEL_FORMAT
+from deploy.utils.variable import EXCEL_FORMAT, DEFAULT_EMAIL_TEMPLATE
 from deploy.delib.email_lib import EmailLib
 from deploy.utils.logger import logger as LOG
 
@@ -76,6 +79,7 @@ class SalaryNotifyEmailService:
         self.db: AsyncSession = db_connection
         self.salary_email_message_curd: SalaryEmailMessageCurd = SalaryEmailMessageCurd()
         self.salary_email_robot_curd: SalaryEmailRobotCurd = SalaryEmailRobotCurd()
+        self.salary_email_template_curd: SalaryEmailTemplateCurd = SalaryEmailTemplateCurd()
         self.system_config_report_service: SystemConfigReportService = SystemConfigReportService(db_connection=db_connection)
         self.upload_utils: uploadUtils = uploadUtils()
         self.excel_lib: ExcelLib = ExcelLib()
@@ -327,9 +331,44 @@ class SalaryNotifyEmailService:
             return []
 
     @staticmethod
-    def __format_message(content: Dict, title: str) -> Dict:
+    def __template_int(value: Any, default: int, minimum: int, maximum: int) -> int:
+        try:
+            result = int(value)
+        except (TypeError, ValueError):
+            return default
+        return min(max(result, minimum), maximum)
+
+    @classmethod
+    def __format_message(cls, content: Dict, title: str, template: Optional[Dict] = None) -> Dict:
         subject = title or f"{get_now()}【自动化提醒】"
-        return {"title": subject, "html": EmailLib.build_html(title=subject, content=content)}
+        template = template or DEFAULT_EMAIL_TEMPLATE
+        title_level = template.get("title_level") or DEFAULT_EMAIL_TEMPLATE["title_level"]
+        table_direction = template.get("table_direction") or DEFAULT_EMAIL_TEMPLATE["table_direction"]
+        cell_width = cls.__template_int(
+            template.get("cell_width"), DEFAULT_EMAIL_TEMPLATE["cell_width"], 40, 400)
+        cell_height = cls.__template_int(
+            template.get("cell_height"), DEFAULT_EMAIL_TEMPLATE["cell_height"], 20, 120)
+        label_bold = bool(template.get("label_bold", DEFAULT_EMAIL_TEMPLATE["label_bold"]))
+        content_font_size = cls.__template_int(
+            template.get("content_font_size"), DEFAULT_EMAIL_TEMPLATE["content_font_size"], 10, 24)
+        ending_font_size = cls.__template_int(
+            template.get("ending_font_size"), DEFAULT_EMAIL_TEMPLATE["ending_font_size"], 10, 24)
+        ending = template.get("ending") or ""
+        return {
+            "title": subject,
+            "html": EmailLib.build_html(
+                title=subject,
+                content=content,
+                title_level=title_level,
+                table_direction=table_direction,
+                cell_width=cell_width,
+                cell_height=cell_height,
+                label_bold=label_bold,
+                content_font_size=content_font_size,
+                ending_font_size=ending_font_size,
+                ending=ending
+            )
+        }
 
     def __send_by_robot(
         self,
@@ -337,7 +376,8 @@ class SalaryNotifyEmailService:
         password: str,
         rows: List[Dict],
         title: str,
-        sender: str
+        sender: str,
+        template: Optional[Dict] = None
     ) -> Tuple[Any, List]:
         """同步方法：在线程池中发送邮件，返回(成功名单, 失败名单)，-1表示SMTP连接失败"""
         email_api = EmailLib(smtp_server=smtp_server, password=password, sender=sender)
@@ -349,7 +389,8 @@ class SalaryNotifyEmailService:
             for row in rows:
                 recipient = row.get("id")
                 try:
-                    message = self.__format_message(content=row.get("data"), title=title)
+                    message = self.__format_message(
+                        content=row.get("data"), title=title, template=template)
                     ok = email_api.send_mail(
                         to=recipient, subject=message["title"], html=message["html"])
                     (success if ok else failure).append(recipient)
@@ -762,6 +803,65 @@ class SalaryNotifyEmailService:
             "robotEnums": robot_enums
         })
 
+    # - - - - - - - - - - - - - - - - - - - - 消息模板配置 - - - - - - - - - - - - - - - - - - - -
+    async def __template_dict(
+        self, rtx_id: str, model: Optional[SalaryEmailTemplateModel] = None
+    ) -> Dict:
+        model = model or await self.salary_email_template_curd.one(db=self.db, rtx_id=rtx_id)
+        if not model:
+            return dict(DEFAULT_EMAIL_TEMPLATE)
+        table_direction = model.table_direction or DEFAULT_EMAIL_TEMPLATE["table_direction"]
+        return {
+            "title_level": model.title_level or DEFAULT_EMAIL_TEMPLATE["title_level"],
+            "table_direction": table_direction,
+            "cell_width": self.__template_int(
+                model.cell_width, DEFAULT_EMAIL_TEMPLATE["cell_width"], 40, 400),
+            "cell_height": self.__template_int(
+                model.cell_height, DEFAULT_EMAIL_TEMPLATE["cell_height"], 20, 120),
+            "label_bold": bool(model.label_bold) if model.label_bold is not None
+            else DEFAULT_EMAIL_TEMPLATE["label_bold"],
+            "content_font_size": self.__template_int(
+                model.content_font_size, DEFAULT_EMAIL_TEMPLATE["content_font_size"], 10, 24),
+            "ending_font_size": self.__template_int(
+                model.ending_font_size, DEFAULT_EMAIL_TEMPLATE["ending_font_size"], 10, 24),
+            "ending": model.ending or DEFAULT_EMAIL_TEMPLATE["ending"]
+        }
+
+    async def template_detail(self, rtx_id: str) -> Status:
+        return SuccessStatus(data=await self.__template_dict(rtx_id=rtx_id))
+
+    async def template_save(self, rtx_id: str, params: Dict) -> Status:
+        model: Optional[SalaryEmailTemplateModel] = await self.salary_email_template_curd.one(
+            db=self.db, rtx_id=rtx_id
+        )
+        is_new: bool = model is None
+        if is_new:
+            model: SalaryEmailTemplateModel = await self.salary_email_template_curd.new_model()
+            model.md5 = generator_md5(f"{rtx_id}-salary-email-template")
+            model.create_rtx = rtx_id
+            model.create_time = get_now()
+            model.status = False
+        table_direction: str = str(
+            params.get("table_direction") or DEFAULT_EMAIL_TEMPLATE["table_direction"])
+        model.title_level = str(params.get("title_level") or DEFAULT_EMAIL_TEMPLATE["title_level"])
+        model.table_direction = table_direction
+        model.cell_width = self.__template_int(
+            params.get("cell_width"), DEFAULT_EMAIL_TEMPLATE["cell_width"], 40, 400)
+        model.cell_height = self.__template_int(
+            params.get("cell_height"), DEFAULT_EMAIL_TEMPLATE["cell_height"], 20, 120)
+        model.label_bold = bool(params.get("label_bold", DEFAULT_EMAIL_TEMPLATE["label_bold"]))
+        model.content_font_size = self.__template_int(
+            params.get("content_font_size"), DEFAULT_EMAIL_TEMPLATE["content_font_size"], 10, 24)
+        model.ending_font_size = self.__template_int(
+            params.get("ending_font_size"), DEFAULT_EMAIL_TEMPLATE["ending_font_size"], 10, 24)
+        model.ending = str(params.get("ending") or "")[:255]
+        model.update_rtx = rtx_id
+        model.update_time = get_now()
+        await self.salary_email_template_curd.add(db=self.db, model=model) if is_new \
+            else await self.salary_email_template_curd.update(db=self.db, model=model)
+        await self.db.commit()
+        return SuccessStatus(data=await self.__template_dict(rtx_id=rtx_id, model=model))
+
     async def send(self, rtx_id: str, params: Dict) -> Status:
         __flag, message_model = await self.__get_alive_message(params.get("md5"))
         if not __flag:
@@ -780,6 +880,7 @@ class SalaryNotifyEmailService:
             return FailureStatus(
                 code=status_code.CODE_903_OTHER_THREE_API_TOKEN_FAILURE.value,
                 message="连接失败，请检查SMTP服务器、邮箱或授权码是否配置正确")
+        template: Dict = await self.__template_dict(rtx_id=rtx_id)
 
         file_path: str = message_model.file_local_url or ""
         if not file_path or not os.path.exists(file_path):
@@ -818,7 +919,8 @@ class SalaryNotifyEmailService:
                 robot_model.secret,
                 rows,
                 set_titles.get(__sheet) or "",
-                robot_model.agent_id
+                robot_model.agent_id,
+                template
             )
             if success_list == -1:
                 return FailureStatus(
@@ -867,6 +969,7 @@ class SalaryNotifyEmailService:
             return FailureStatus(
                 code=status_code.CODE_903_OTHER_THREE_API_TOKEN_FAILURE.value,
                 message="连接失败，请检查SMTP服务器、邮箱或授权码是否配置正确")
+        template: Dict = await self.__template_dict(rtx_id=rtx_id)
 
         sheets: List[str] = self.__set_sheet_index(message_model)
         success_map: Dict[str, List[str]] = self.__parse_user_map(message_model.success)
@@ -914,7 +1017,7 @@ class SalaryNotifyEmailService:
         for sheet_key, rows in rows_by_sheet.items():
             success_list, failure_list = await run_in_threadpool(
                 self.__send_by_robot, robot_model.key, robot_model.secret,
-                rows, set_titles.get(sheet_key) or "", robot_model.agent_id
+                rows, set_titles.get(sheet_key) or "", robot_model.agent_id, template
             )
             if success_list == -1:
                 return FailureStatus(

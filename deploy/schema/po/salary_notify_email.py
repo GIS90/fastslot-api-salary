@@ -43,6 +43,7 @@ __all__ = [
     "SalaryEmailRobotSelectModel",
     "SalaryEmailSendModel",
     "SalaryEmailResendModel",
+    "SalaryEmailTemplateSaveModel",
 ]
 
 
@@ -158,6 +159,33 @@ class SalaryEmailResendModel(baseModel):
                     {"sheet": "0", "users": ["user001"]},
                     {"sheet": "1", "users": ["user002"]}
                 ]
+            }
+        }
+    }
+
+
+class SalaryEmailTemplateSaveModel(baseModel):
+    title_level: str = Field(default="###", alias="titleLevel", min_length=1, max_length=35, description="标题级别")
+    table_direction: str = Field(default="ROW", alias="tableDirection", min_length=1, max_length=35, description="表格方向，来自salary-table-direction枚举value")
+    cell_width: int = Field(default=120, alias="cellWidth", ge=40, le=400, description="单元格宽度，单位px")
+    cell_height: int = Field(default=32, alias="cellHeight", ge=20, le=120, description="单元格高度，单位px")
+    label_bold: bool = Field(default=False, alias="labelBold", description="工资项名是否加粗")
+    content_font_size: int = Field(default=12, alias="contentFontSize", ge=10, le=24, description="表格内容字体大小，单位px")
+    ending_font_size: int = Field(default=12, alias="endingFontSize", ge=10, le=24, description="结束语字体大小，单位px")
+    ending: str = Field(default="", max_length=255, description="结束语，最多255字符")
+
+    model_config = {
+        "populate_by_name": True,
+        "json_schema_extra": {
+            "example": {
+                "titleLevel": "###",
+                "tableDirection": "ROW",
+                "cellWidth": 120,
+                "cellHeight": 32,
+                "labelBold": False,
+                "contentFontSize": 12,
+                "endingFontSize": 12,
+                "ending": "如有疑问，请联系HR"
             }
         }
     }

@@ -47,7 +47,8 @@ from deploy.schema.po.salary_notify_email import (
     SalaryEmailRobotUpdateModel,
     SalaryEmailRobotSelectModel,
     SalaryEmailSendModel,
-    SalaryEmailResendModel
+    SalaryEmailResendModel,
+    SalaryEmailTemplateSaveModel
 )
 from deploy.schema.po.x import RequestMd5Models
 
@@ -114,6 +115,24 @@ async def delete_batch(
 ) -> Status:
     return await service.delete_batch(
         rtx_id=token_rtx_id, md5_list=params.model_dump().get("md5"))
+
+
+# - - - - - - - - - - - - - - - - - - - - 消息模板配置 - - - - - - - - - - - - - - - - - - - -
+@router.get("/email.messageTemplate", summary="消息模板详情")
+async def message_template_detail(
+    token_rtx_id: str = Depends(depend_token_rtx),
+    service: SalaryNotifyEmailService = Depends(get_service)
+) -> Status:
+    return await service.template_detail(rtx_id=token_rtx_id)
+
+
+@router.post("/email.messageTemplate", summary="保存消息模板")
+async def message_template_save(
+    params: Annotated[SalaryEmailTemplateSaveModel, Body()],
+    token_rtx_id: str = Depends(depend_token_rtx),
+    service: SalaryNotifyEmailService = Depends(get_service)
+) -> Status:
+    return await service.template_save(rtx_id=token_rtx_id, params=params.model_dump())
 
 
 @router.get("/email.sendInit", summary="发送初始化")

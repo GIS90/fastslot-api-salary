@@ -55,3 +55,16 @@ salary_email_robot_detail_fields: List = [
     {"key": "description", "type": ft.STR, "name": "description", "null": True},
     {"key": "create_time", "type": ft.DATETIME, "name": "createTime", "null": True},
 ]
+
+# 邮件消息模板-详情字段
+salary_email_template_detail_fields: List = [
+    {"key": "title_level", "type": ft.STR, "name": "titleLevel", "null": True},
+    {"key": "table_direction", "type": ft.STR, "name": "tableDirection", "null": True},
+    {"key": "cell_width", "type": ft.INT, "name": "cellWidth", "null": True},
+    {"key": "cell_height", "type": ft.INT, "name": "cellHeight", "null": True},
+    {"key": "label_bold", "type": ft.BOOL, "name": "labelBold", "null": True},
+    {"key": "content_font_size", "type": ft.INT, "name": "contentFontSize", "null": True},
+    {"key": "ending_font_size", "type": ft.INT, "name": "endingFontSize", "null": True},
+    {"key": "ending", "type": ft.STR, "name": "ending", "null": True},
+    {"key": "create_time", "type": ft.DATETIME, "name": "createTime", "null": True},
+]

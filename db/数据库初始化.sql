@@ -338,7 +338,8 @@ insert into csb_enum_key(`key`, `md5`, `value`, `lock`, `status`, `create_rtx`, 
 ('avatar-type', '7f3a9c2e1b8d4f6a0c5e9b2d7a1f3c8e', '头像类型', False, False, 'admin', 12),
 ('xtcs-type', '8621ffdbc5698829397d97767ac13db3', '系统参数类型', False, False, 'admin', 13),
 ('redis-match', 'f4722fc556c2837ca6afc1f5aeb380a7', 'Redis缓存匹配方式', False, False, 'admin', 14),
-('salary-title-level', 'dc749f934e65c1ab58c8f0156f78f19a', '工资消息标题级别', False, False, 'admin', 15);
+('salary-title-level', 'dc749f934e65c1ab58c8f0156f78f19a', '工资消息标题级别', False, False, 'admin', 15),
+('salary-table-direction', '2f76dca0bd2c77f765ec8fead2b363f9', '工资消息表格方向', False, False, 'admin', 16);
 
 -- CSB_ENUM_VALUE枚举 Value表
 -- create table && index
@@ -443,7 +444,9 @@ insert into csb_enum_value(`name`, `md5`, `key`, `value`, `remark`, `lock`, `sta
 ('salary-title-level', '2b0375729250176cd8f1c262ffaf99f2', '###', '三级标题', '工资模块标题级别：三级标题', FALSE, FALSE, 'admin', 3),
 ('salary-title-level', '4ccdbf16bb73c8a1d232ff89ec19bcb8', '####', '四级标题', '工资模块标题级别：四级标题', FALSE, FALSE, 'admin', 4),
 ('salary-title-level', '9d601b98a5ee3c4d6a69edbef133a34b', '#####', '五级标题', '工资模块标题级别：五级标题', FALSE, FALSE, 'admin', 5),
-('salary-title-level', '94a8f883b70d6ee5001c205091b78eb7', '######', '六级标题', '工资模块标题级别：六级标题', FALSE, FALSE, 'admin', 6);
+('salary-title-level', '94a8f883b70d6ee5001c205091b78eb7', '######', '六级标题', '工资模块标题级别：六级标题', FALSE, FALSE, 'admin', 6),
+('salary-table-direction', '7d3196108431f4f33edb6c55bfff4c6f', 'ROW', '横向', '工资消息表格方向：横向展示', FALSE, FALSE, 'admin', 1),
+('salary-table-direction', '447a81dd091a462687646fb6ff476239', 'COLUMN', '纵向', '工资消息表格方向：纵向展示', FALSE, FALSE, 'admin', 2);
 
 
 
@@ -940,6 +943,31 @@ CREATE TABLE `salary_email_robot`  (
 ) COMMENT='邮件消息-服务配置表';
 
 CREATE UNIQUE INDEX salary_email_robot_index ON salary_email_robot (`md5`);
+-- ----------------------------------------------------------------------------------------------
+-- 邮件消息-消息模板配置表
+DROP TABLE IF EXISTS `salary_email_template`;
+
+CREATE TABLE `salary_email_template`  (
+    `id` int NOT NULL AUTO_INCREMENT COMMENT '主键，自增ID',
+    `md5` varchar(64) NOT NULL UNIQUE COMMENT '数据唯一标识：MD5-ID',
+    `title_level` varchar(35) NOT NULL DEFAULT '###' COMMENT '标题级别，来自salary-title-level枚举value',
+    `table_direction` varchar(35) NOT NULL DEFAULT 'ROW' COMMENT '表格方向，来自salary-table-direction枚举value',
+    `cell_width` int NOT NULL DEFAULT 120 COMMENT '单元格宽度，单位px',
+    `cell_height` int NOT NULL DEFAULT 32 COMMENT '单元格高度，单位px',
+    `label_bold` bool NOT NULL DEFAULT FALSE COMMENT '工资项名是否加粗：1是；0否',
+    `content_font_size` int NOT NULL DEFAULT 12 COMMENT '表格内容字体大小，单位px',
+    `ending_font_size` int NOT NULL DEFAULT 12 COMMENT '结束语字体大小，单位px',
+    `ending` varchar(255) DEFAULT '' COMMENT '结束语，最多255字符',
+    `create_rtx` varchar(35) COMMENT '创建用户RTX-ID，模板按用户隔离',
+    `create_time` datetime DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
+    `update_rtx` varchar(35) COMMENT '更新用户RTX-ID',
+    `update_time` datetime COMMENT '更新时间',
+    `delete_rtx` varchar(35) COMMENT '删除用户RTX-ID',
+    `delete_time` datetime COMMENT '删除时间',
+    `status` bool DEFAULT FALSE COMMENT '数据状态：1删除；0正常（默认）',
+
+    PRIMARY KEY (`id`)
+) COMMENT='邮件消息-消息模板配置表';
 -- = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = =
 -- 系统表-Redis连接配置
 DROP TABLE IF EXISTS `xtb_redis_config`;

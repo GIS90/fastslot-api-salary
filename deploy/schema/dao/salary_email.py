@@ -8,6 +8,7 @@ describe:
     ------------------------------------------------------------------------
     SalaryEmailMessageModel  salary_email_message          邮件消息-信息表
     SalaryEmailRobotModel    salary_email_robot            邮件消息-邮件服务配置表
+    SalaryEmailTemplateModel salary_email_template         邮件消息-消息模板配置表
 
 base_info:
     __author__ = PyGo
@@ -46,7 +47,11 @@ from deploy.schema._dao_base_model import baseModel
 from .common_field import IDField, Md5Field, CUDField, StatusField
 
 
-__all__ = ["SalaryEmailMessageModel", "SalaryEmailRobotModel"]
+__all__ = [
+    "SalaryEmailMessageModel",
+    "SalaryEmailRobotModel",
+    "SalaryEmailTemplateModel"
+]
 
 
 class SalaryEmailMessageModel(baseModel, IDField, Md5Field, CUDField, StatusField):
@@ -90,6 +95,26 @@ class SalaryEmailRobotModel(baseModel, IDField, Md5Field, CUDField, StatusField)
 
     def __str__(self):
         return f"SalaryEmailRobotModel Class[DB table: {self.__tablename__}], id: {self.id}, name: {self.name}."
+
+    def __repr__(self):
+        return self.__str__()
+
+
+class SalaryEmailTemplateModel(baseModel, IDField, Md5Field, CUDField, StatusField):
+    __tablename__ = 'salary_email_template'
+    __table_args__ = ({'comment': '邮件消息-消息模板配置表'})
+
+    title_level: Mapped[Optional[str]] = mapped_column(name="title_level", type_=String(35), default="###", comment="标题级别，Markdown标题前缀")
+    table_direction: Mapped[Optional[str]] = mapped_column(name="table_direction", type_=String(35), default="ROW", comment="表格方向，来自salary-table-direction枚举value")
+    cell_width: Mapped[Optional[int]] = mapped_column(name="cell_width", type_=Integer, default=120, comment="单元格宽度，单位px")
+    cell_height: Mapped[Optional[int]] = mapped_column(name="cell_height", type_=Integer, default=32, comment="单元格高度，单位px")
+    label_bold: Mapped[Optional[bool]] = mapped_column(name="label_bold", type_=Boolean, default=False, comment="工资项名是否加粗：1是；0否")
+    content_font_size: Mapped[Optional[int]] = mapped_column(name="content_font_size", type_=Integer, default=12, comment="表格内容字体大小，单位px")
+    ending_font_size: Mapped[Optional[int]] = mapped_column(name="ending_font_size", type_=Integer, default=12, comment="结束语字体大小，单位px")
+    ending: Mapped[Optional[str]] = mapped_column(name="ending", type_=String(255), default="", comment="结束语")
+
+    def __str__(self):
+        return f"SalaryEmailTemplateModel Class[DB table: {self.__tablename__}], id: {self.id}, md5: {self.md5}."
 
     def __repr__(self):
         return self.__str__()

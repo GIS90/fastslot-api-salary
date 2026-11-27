@@ -55,3 +55,15 @@ DEFAULT_QYWX_TEMPLATE: Dict = {
     "detail_dot": True,
     "ending": "感谢您的辛勤付出，祝您工作愉快！如对本月薪资明细有任何疑问，请随时联系薪酬福利组（联系人：XXX，分机号：XXX），我们将竭诚为您解答。"
 }
+
+# 默认邮件模板：表格方向取值来自 salary-table-direction（ROW横向、##纵向）
+DEFAULT_EMAIL_TEMPLATE: Dict = {
+    "title_level": "###",
+    "table_direction": "ROW",
+    "cell_width": 120,
+    "cell_height": 32,
+    "label_bold": False,
+    "content_font_size": 12,
+    "ending_font_size": 12,
+    "ending": "感谢您的辛勤付出，祝您工作愉快！如对本月薪资明细有任何疑问，请随时联系薪酬福利组（联系人：XXX，分机号：XXX），我们将竭诚为您解答。"
+}

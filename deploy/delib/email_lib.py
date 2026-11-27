@@ -24,7 +24,7 @@ import ssl
 from email.header import Header
 from email.mime.text import MIMEText
 from email.utils import formataddr
-from typing import Dict, Optional, Tuple
+from typing import Any, Dict, Optional, Tuple
 
 from deploy.utils.logger import logger as LOG
 
@@ -107,23 +107,104 @@ class EmailLib:
             self.server = None
 
     @staticmethod
-    def build_html(title: str, content: Dict) -> str:
-        rows = []
+    def __title_tag(title_level: str) -> str:
+        matched = re.match(r"^#+", str(title_level or ""))
+        level = len(matched.group(0)) if matched else 3
+        return f"h{min(max(level, 1), 6)}"
+
+    @staticmethod
+    def __cell_style(
+        width: int, height: int, background: str = "", font_size: int = 12, bold: bool = False
+    ) -> str:
+        style = (
+            "padding:4px 8px;border:1px solid #e6e6e6;"
+            f"width:{width}px;height:{height}px;box-sizing:border-box;"
+            f"font-size:{font_size}px;font-weight:{'bold' if bold else 'normal'};"
+            "vertical-align:middle;word-break:break-all;"
+        )
+        if background:
+            style += f"background:{background};"
+        return style
+
+    @staticmethod
+    def build_html(
+        title: str,
+        content: Dict,
+        title_level: str = "###",
+        table_direction: str = "ROW",
+        cell_width: int = 120,
+        cell_height: int = 32,
+        label_bold: bool = False,
+        content_font_size: int = 12,
+        ending_font_size: int = 12,
+        ending: str = ""
+    ) -> str:
+        try:
+            width = int(cell_width)
+        except (TypeError, ValueError):
+            width = 120
+        try:
+            height = int(cell_height)
+        except (TypeError, ValueError):
+            height = 32
+        width = min(max(width, 40), 400)
+        height = min(max(height, 20), 120)
+
+        def _font_size(value: Any, default: int) -> int:
+            try:
+                return min(max(int(value), 10), 24)
+            except (TypeError, ValueError):
+                return default
+
+        content_size = _font_size(content_font_size, 12)
+        ending_size = _font_size(ending_font_size, 12)
+
+        items: list = []
         for key, value in (content or {}).items():
             if key in ("id", "id_", "邮箱", "email", "Email") or value in (None, ""):
                 continue
             if isinstance(value, float):
                 value = round(value, 2)
-            text = str(value).replace("\n", "<br/>")
-            rows.append(
-                '<tr><td style="padding:6px 10px;border:1px solid #e6e6e6;color:#666;">'
-                f'{key}</td><td style="padding:6px 10px;border:1px solid #e6e6e6;color:#333;">{text}</td></tr>'
+            items.append((str(key), str(value).replace("\n", "<br/>")))
+
+        if not items:
+            body = (
+                f'<tr><td colspan="2" style="padding:10px;color:#999;font-size:{content_size}px;">无内容</td></tr>'
             )
-        body = "".join(rows) or '<tr><td colspan="2" style="padding:10px;color:#999;">无内容</td></tr>'
+        elif str(table_direction or "ROW") == "ROW":
+            headers = "".join(
+                f'<th style="{EmailLib.__cell_style(width, height, "#f7f7f7", content_size, label_bold)};color:#666;">{key}</th>'
+                for key, _ in items
+            )
+            values = "".join(
+                f'<td style="{EmailLib.__cell_style(width, height, "", content_size)};color:#333;">{text}</td>'
+                for _, text in items
+            )
+            body = f'<thead><tr>{headers}</tr></thead><tbody><tr>{values}</tr></tbody>'
+        else:
+            rows = "".join(
+                '<tr>'
+                f'<td style="{EmailLib.__cell_style(width, height, "#f7f7f7", content_size, label_bold)};color:#666;">{key}</td>'
+                f'<td style="{EmailLib.__cell_style(width, height, "", content_size)};color:#333;">{text}</td>'
+                '</tr>'
+                for key, text in items
+            )
+            body = rows
+
+        title_tag = EmailLib.__title_tag(title_level)
+        ending_html = ""
+        if ending:
+            ending_text = str(ending).replace("\n", "<br/>")
+            ending_html = (
+                f'<p style="color:#666;font-size:{ending_size}px;margin:12px 0 0;">{ending_text}</p>'
+            )
         return (
             '<div style="font-family:Arial,\'Microsoft YaHei\';font-size:14px;color:#333;">'
-            f'<h3 style="margin:0 0 12px;">{title}</h3>'
-            f'<table style="border-collapse:collapse;width:100%;max-width:720px;">{body}</table>'
+            f'<{title_tag} style="margin:0 0 12px;">{title}</{title_tag}>'
+            '<div style="overflow-x:auto;">'
+            f'<table style="border-collapse:collapse;max-width:100%;">{body}</table>'
+            '</div>'
+            f'{ending_html}'
             '<p style="color:#999;font-size:12px;margin-top:12px;">本邮件由系统自动发送，请勿直接回复。</p>'
             '</div>'
         )
