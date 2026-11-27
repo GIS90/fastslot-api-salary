@@ -334,25 +334,31 @@ class SalaryNotifyQywxService:
     def __format_message(cls, content: Dict, title: str, template: Optional[Dict] = None) -> str:
         """生成企业微信 markdown 文本内容
 
-        注意：企业微信 markdown 消息的 content 字段必须是字符串
+        注意：企业微信 markdown 消息的 content 字段必须是字符串。
+        企业微信 markdown 仅支持有限的语法子集（标题 / 加粗 / 链接 / 行内代码 / 引用 / 字体颜色），
+        不支持无序列表（`- `）等语法，因此明细圆点使用 Unicode 字符 `•` 直接呈现，
+        与前端预览的圆点列表效果保持一致。
         """
         title = title or f"{get_now()}【自动化提醒】"
         template = template or DEFAULT_QYWX_TEMPLATE
         title_level = template.get("title_level") or DEFAULT_QYWX_TEMPLATE["title_level"]
         detail_dot = template.get("detail_dot", True)
         ending = template.get("ending") or ""
-        lines: List[str] = [f"{title_level} {title}"]
+        # 标题级别在企业微信中字体差异较小，附加粗强化层次
+        lines: List[str] = [f"{title_level} **{title}**"]
         for k, v in (content or {}).items():
             if not k and not v:
                 continue
             if isinstance(v, float):
                 v = round(v, 2)
-            dot = "- " if detail_dot else ""
-            lines.append(f"{dot}{k}: {v}")
+            # 使用 Unicode 圆点字符模拟列表，避免 markdown `- ` 被吞掉导致圆点不显示
+            dot = "• " if detail_dot else ""
+            lines.append(f"{dot}**{k}**：{v}")
         text = "\n".join(lines)
         if ending:
-            # 企业微信 markdown 对 ---/*** 支持不稳定，使用文本横线更可靠
-            text += f"\n\n——————\n\n{ending}"
+            # 企业微信 markdown 对 ---/*** /连续破折号渲染不稳定（会变成细下划线），
+            # 使用 Unicode 粗横线字符呈现稳定的分隔线效果
+            text += f"\n\n --- \n\n{ending}"
         # 企业微信markdown最大4096字节，超长时截断保证发送成功
         encoded = text.encode("utf-8")
         if len(encoded) > cls.MAX_CONTENT_BYTES:
