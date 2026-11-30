@@ -30,6 +30,7 @@ Life is short, I use python.
 
 ------------------------------------------------
 """
+from fastslot-api-salary.deploy.schema.dao.xtb_xtcs import XtbXtcsModel
 import json
 from typing import Dict, List, Tuple, Literal, Any, Optional, Union
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -145,7 +146,7 @@ class SystemConfigDictService:
             redis_value = self.redis_cli.get_key(key=redis_key)
             if redis_value: return int(redis_value)
         # 数据库
-        model = await self.xtb_xtcs_curd.get_by_key(db=self.db, key=XtbXtcsKEY.REDIS_CACHE_EXPIRE.value, filter_lock=True)
+        model: XtbXtcsModel | None = await self.xtb_xtcs_curd.get_by_key(db=self.db, key=XtbXtcsKEY.REDIS_CACHE_EXPIRE.value, filter_lock=True)
         if model and getattr(model, "value", None):
             if self.redis_cli.ping():
                 self.redis_cli.set_key(key=redis_key, value=getattr(model, "value"))

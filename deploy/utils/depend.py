@@ -30,7 +30,7 @@ Life is short, I use python.
 
 ------------------------------------------------
 """
-from fastslot-api-salary.deploy.schema.dao.xtb_xtcs import XtbXtcsModel
+from deploy.schema.dao.xtb_xtcs import XtbXtcsModel
 
 
 from typing import Any, Union, Dict
@@ -42,7 +42,11 @@ from deploy.utils.token import decode_access_token_rtx
 from deploy.utils.exception import JwtCredentialsException, UserInvalidException
 from deploy.utils.utils import get_now, format_redis_key
 from deploy.delib.redis_lib import RedisClientLib
-from deploy.config import redis_host, redis_port, redis_db, redis_password, server_user as SERVER_ADMIN
+from deploy.config import (
+    redis_host, redis_port, redis_db, redis_password,
+    redis_expire as REDIS_EXPIRE_MINUTES,
+    server_user as SERVER_ADMIN
+)
 from deploy.schema.po.x import PageFilterModel, DownloadFileModel
 from deploy.schema.po.system_main_menu import XtbMenuBaseModel, XtbMenuUpdateModel
 from deploy.curd.database import get_session_context
@@ -50,6 +54,7 @@ from deploy.service.system.main.user import SystemMainUserService
 from deploy.curd.xtb_xtcs import XtbXtcsCurd
 from deploy.utils.enumeration import DownloadExcelFormat as DEF
 from deploy.utils.enumeration import XtbXtcsKEY
+from deploy.service.system.config.dict import SystemConfigDictService
 
 
 # redis-cli
@@ -92,53 +97,78 @@ async def depend_token_rtx(
     return await __get_token_rtx(token=x_token)
 
 
+def __parse_admin_rtx_list(value: Any) -> set:
+    """解析管理员数据权限名单，兼容逗号前后空格与空项。"""
+    if isinstance(value, bytes):
+        value = value.decode("utf-8", errors="ignore")
+    return {item.strip() for item in str(value or "").split(",") if item.strip()}
+
+
+def __redis_available() -> bool:
+    """统一判断 Redis 是否可用，避免一次请求内重复 ping。"""
+    try:
+        return bool(redis_cli.ping())
+    except Exception:
+        return False
+
+
+async def __data_auth_cache_expire(db) -> int:
+    """获取管理员数据权限缓存有效期（秒），异常时回退到系统默认配置。"""
+    try:
+        return await SystemConfigDictService(db_connection=db).get_xtcs_redis_expire()
+    except Exception:
+        return max(int(REDIS_EXPIRE_MINUTES or 240) * 60, 60)
+
+
 async def auth_token_rtx(
     x_token: str = Header(..., min_length=MIN_LENGTH, max_length=MAX_LENGTH, convert_underscores=True, description="X-Token")
 ) -> Union[str, None]:
     """
-    如果是管理员/管理员数据权限，返回None，否则为用户rtx-id
+    管理员/管理员数据权限返回None（可查看全部数据），普通用户返回自身rtx-id（仅查看自身数据）。
     """
     token_rtx_id: str = await __get_token_rtx(token=x_token)
-    # 管理员
     if token_rtx_id == SERVER_ADMIN:
         return None
-    # 管理员数据权限
+
     __redis_key_authority: str = format_redis_key(
         key=XtbXtcsKEY.ADMIN_DATA_AUTHORITY.value,
         type_="xtcs",
         xtcs_response="str"
     )
-    # 优先使用 Redis 缓存机制
-    try:
-        if redis_cli.ping():
-            redis_admin_auth_list: str = redis_cli.get_key(key=__redis_key_authority)
-            if redis_admin_auth_list:
-                # 管理员数据权限
-                return None if token_rtx_id in redis_admin_auth_list.split(',') \
-                    else token_rtx_id
-    except:
-        ...
+    __redis_ok: bool = __redis_available()
 
-    # 如果无Redis，继续使用数据库查询功能进行权限验证：系统表-系统参数
-    async with get_session_context() as db:
+    # 优先使用 Redis 缓存，命中后不再查库
+    if __redis_ok:
         try:
+            cached_value = redis_cli.get_key(key=__redis_key_authority)
+        except Exception:
+            cached_value = None
+        if cached_value:
+            return None if token_rtx_id in __parse_admin_rtx_list(cached_value) else token_rtx_id
+
+    # Redis 未命中或不可用，回退数据库查询
+    try:
+        async with get_session_context() as db:
             curd: XtbXtcsCurd = XtbXtcsCurd()
-            model: XtbXtcsModel | None = await curd.get_by_key(db=db, key=XtbXtcsKEY.ADMIN_DATA_AUTHORITY.value)
-            # 数据不存在
-            if not model:
+            model: XtbXtcsModel | None = await curd.get_by_key(
+                db=db, key=XtbXtcsKEY.ADMIN_DATA_AUTHORITY.value)
+            if not model or getattr(model, "status") or getattr(model, "lock"):
                 return token_rtx_id
-            # 数据已删除/锁定
-            if getattr(model, "status") or getattr(model, "lock"):
+
+            value = getattr(model, "value", None)
+            admin_list = __parse_admin_rtx_list(value)
+            if not admin_list:
                 return token_rtx_id
-            if redis_cli.ping():
-                # 缓存数据
-                redis_cli.set_key(key=__redis_key_authority, value=getattr(model, "value"))
-            if token_rtx_id in str(getattr(model, "value")).split(','):
-                # 管理员数据权限
-                return None
-            return token_rtx_id
-        except:
-            return token_rtx_id
+
+            if __redis_ok:
+                try:
+                    expire = await __data_auth_cache_expire(db=db)
+                    redis_cli.set_key(key=__redis_key_authority, value=value, ex=expire)
+                except Exception:
+                    pass
+            return None if token_rtx_id in admin_list else token_rtx_id
+    except Exception:
+        return token_rtx_id
 
 async def depend_token_rtx_valid(
     x_token: str = Header(..., min_length=MIN_LENGTH, max_length=MAX_LENGTH, convert_underscores=True, description="X-Token")
