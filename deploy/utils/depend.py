@@ -30,6 +30,9 @@ Life is short, I use python.
 
 ------------------------------------------------
 """
+from fastslot-api-salary.deploy.schema.dao.xtb_xtcs import XtbXtcsModel
+
+
 from typing import Any, Union, Dict
 from os.path import splitext as os_path_splitext
 from fastapi import Header, Query
@@ -95,7 +98,7 @@ async def auth_token_rtx(
     """
     如果是管理员/管理员数据权限，返回None，否则为用户rtx-id
     """
-    token_rtx_id = await __get_token_rtx(token=x_token)
+    token_rtx_id: str = await __get_token_rtx(token=x_token)
     # 管理员
     if token_rtx_id == SERVER_ADMIN:
         return None
@@ -105,23 +108,22 @@ async def auth_token_rtx(
         type_="xtcs",
         xtcs_response="str"
     )
-    is_redis_have: bool = False   # redis 缓存
+    # 优先使用 Redis 缓存机制
     try:
         if redis_cli.ping():
             redis_admin_auth_list: str = redis_cli.get_key(key=__redis_key_authority)
             if redis_admin_auth_list:
-                is_redis_have = True
-            if is_redis_have:
-                return None if redis_admin_auth_list and token_rtx_id in redis_admin_auth_list.split(',') \
+                # 管理员数据权限
+                return None if token_rtx_id in redis_admin_auth_list.split(',') \
                     else token_rtx_id
     except:
         ...
 
-    # 系统表-系统参数
+    # 如果无Redis，继续使用数据库查询功能进行权限验证：系统表-系统参数
     async with get_session_context() as db:
         try:
             curd: XtbXtcsCurd = XtbXtcsCurd()
-            model = await curd.get_by_key(db=db, key=XtbXtcsKEY.ADMIN_DATA_AUTHORITY.value)
+            model: XtbXtcsModel | None = await curd.get_by_key(db=db, key=XtbXtcsKEY.ADMIN_DATA_AUTHORITY.value)
             # 数据不存在
             if not model:
                 return token_rtx_id
@@ -132,6 +134,7 @@ async def auth_token_rtx(
                 # 缓存数据
                 redis_cli.set_key(key=__redis_key_authority, value=getattr(model, "value"))
             if token_rtx_id in str(getattr(model, "value")).split(','):
+                # 管理员数据权限
                 return None
             return token_rtx_id
         except:
