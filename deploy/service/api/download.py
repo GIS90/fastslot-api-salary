@@ -108,7 +108,7 @@ class ApiDownloadService(object):
     def __repr__(self):
         return self.__str__()
 
-    async def download_enum(self, rtx_id: str) -> Status:
+    async def download_enum(self, rtx_id: Optional[str]) -> Status:
         __res: Dict = {
             "typeList": await self.system_config_csb_enum_v_service.dict_value_by_name_money(
                 name=CsbEnumKEY.DOWNLOAD_SELECT.value, response_="option", filter_lock=True, key_trans_int=False
@@ -119,7 +119,9 @@ class ApiDownloadService(object):
         }
         return SuccessStatus(data=__res)
 
-    async def download(self, rtx_id: str, params: Dict) -> Status:
+    async def download(
+            self, rtx_id: Optional[str], params: Dict, audit_rtx_id: Optional[str] = None
+    ) -> Status:
         dl_type = params.get("type")
         # 下载类型验证
         if dl_type not in [DET.ALL.value, DET.SELECT.value]:
@@ -202,7 +204,8 @@ class ApiDownloadService(object):
         cost = (end_time - start_time).microseconds * pow(0.1, 6)
         if cost == 0: cost = 0.0001
         new_task_model: XtbUserTaskModel = await self.xtb_user_task_curd.new_model()
-        new_task_model.md5 = md5_func("%s-%s-%s-%s" % (rtx_id, params.get("api"), params.get("name"), get_now()))
+        __audit_rtx: str = audit_rtx_id or rtx_id or ""
+        new_task_model.md5 = md5_func("%s-%s-%s-%s" % (__audit_rtx, params.get("api"), params.get("name"), get_now()))
         new_task_model.api = params.get("api")
         new_task_model.name = params.get("name")
         new_task_model.data = params.get("type")
@@ -210,9 +213,10 @@ class ApiDownloadService(object):
         new_task_model.create_time = start_time
         new_task_model.cost = round(cost, 4)
         new_task_model.update_time = end_time
-        new_task_model.create_rtx = rtx_id
+        new_task_model.create_rtx = __audit_rtx
         new_task_model.status = False
         await self.xtb_user_task_curd.add(db=self.db, model=new_task_model)
+        await self.db.commit()
         if __task_status == TS.FAILURE.value:
             return FailureStatus(
                 code=status_code.CODE_900_SERVER_API_EXCEPTION.value,

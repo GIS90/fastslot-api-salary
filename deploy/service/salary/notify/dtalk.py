@@ -217,6 +217,7 @@ class SalaryNotifyDtalkService:
         query_type: Literal["message", "robot"] = "message",
         status_check: bool = True,
         response_type: Literal["dict", "model"] = "model",
+        rtx_id: Optional[str] = None,
     ) -> Tuple[bool, Any]:
         """统一校验md5对应的数据是否存在、是否已删除（参考system main user service）"""
         if not query_id:
@@ -224,9 +225,11 @@ class SalaryNotifyDtalkService:
 
         is_message: bool = query_type == "message"
         model = (
-            await self.salary_dtalk_message_curd.get_by_md5(db=self.db, md5=query_id)
+            await self.salary_dtalk_message_curd.get_by_md5(
+                db=self.db, md5=query_id, rtx_id=rtx_id)
             if is_message
-            else await self.salary_dtalk_robot_curd.get_by_md5(db=self.db, md5=query_id)
+            else await self.salary_dtalk_robot_curd.get_by_md5(
+                db=self.db, md5=query_id, rtx_id=rtx_id)
         )
         entity: str = "数据" if is_message else "机器人数据"
         if not model:
@@ -447,14 +450,15 @@ class SalaryNotifyDtalkService:
         model.create_time = get_now()
         model.status = False
         await self.salary_dtalk_message_curd.add(db=self.db, model=model)
+        await self.db.commit()
         return SuccessStatus(data={"name": model.file_name, "md5": md5_value})
 
-    async def pagination(self, rtx_id: str, params: Dict) -> Status:
+    async def pagination(self, rtx_id: Optional[str], params: Dict) -> Status:
         models: List[SalaryDtalkMessageModel] | None = await self.salary_dtalk_message_curd.pagination(
             db=self.db,
             offset=params.get("offset"),
             limit=params.get("limit"),
-            content=params.get("content")
+            rtx_id=rtx_id
         )
         _default_data = {
             "list": [],
@@ -485,13 +489,13 @@ class SalaryNotifyDtalkService:
             "list": data,
             "page": params.get("page"),
             "pageSize": params.get("limit"),
-            "total": await self.salary_dtalk_message_curd.count(self.db)
+            "total": await self.salary_dtalk_message_curd.count(self.db, rtx_id=rtx_id)
         }
         return SuccessStatus(data=result)
 
-    async def detail(self, rtx_id: str, md5: str) -> Status:
+    async def detail(self, rtx_id: Optional[str], md5: str) -> Status:
         __flag, data = await self.__valid_model_by_md5(
-            query_id=md5, query_type="message", response_type="dict")
+            query_id=md5, query_type="message", response_type="dict", rtx_id=rtx_id)
         return data if not __flag else SuccessStatus(data=data)
 
     async def update(self, rtx_id: str, params: Dict) -> Status:
@@ -535,10 +539,12 @@ class SalaryNotifyDtalkService:
         model.update_rtx = rtx_id
         model.update_time = get_now()
         await self.salary_dtalk_message_curd.update(db=self.db, model=model)
+        await self.db.commit()
         return SuccessStatus(data={"md5": model.md5})
 
-    async def change_sheet(self, rtx_id: str, md5: str, sheet: str) -> Status:
-        __flag, model = await self.__get_alive_message(md5)
+    async def change_sheet(self, rtx_id: Optional[str], md5: str, sheet: str) -> Status:
+        __flag, model = await self.__valid_model_by_md5(
+            query_id=md5, query_type="message", rtx_id=rtx_id)
         if not __flag: return model
         cur_sheet: str = str(sheet or "0")
         titles: Dict = self.__json_dict(model.set_title)
@@ -558,6 +564,7 @@ class SalaryNotifyDtalkService:
         model.delete_rtx = rtx_id
         model.delete_time = get_now()
         await self.salary_dtalk_message_curd.update(db=self.db, model=model)
+        await self.db.commit()
         return SuccessStatus(data={"md5": md5})
 
     async def delete_batch(self, rtx_id: str, md5_list: List[str]) -> Status:
@@ -565,11 +572,12 @@ class SalaryNotifyDtalkService:
             return FailureStatus(code=status_code.CODE_403_REQUEST_PARAMETER_NOT_NULL.value)
         await self.salary_dtalk_message_curd.batch_soft_delete(
             db=self.db, md5_list=md5_list, rtx_id=rtx_id)
+        await self.db.commit()
         return SuccessStatus()
 
-    async def download(self, rtx_id: str, params: Dict) -> List[Dict]:
+    async def download(self, rtx_id: Optional[str], params: Dict) -> List[Dict]:
         models = await self.salary_dtalk_message_curd.list_all(
-            db=self.db, md5_list=(params or {}).get("list"))
+            db=self.db, md5_list=(params or {}).get("list"), rtx_id=rtx_id)
         fields: Dict = await self.system_config_report_service.report_column_by_xtbb(
             rtx_id=rtx_id,
             xtbb=XtbReportKey.SalaryNotifyDtalk.value,
@@ -600,8 +608,8 @@ class SalaryNotifyDtalkService:
             default_value="****"
         )
 
-    async def robot_list(self, rtx_id: str) -> Status:
-        models = await self.salary_dtalk_robot_curd.option(db=self.db)
+    async def robot_list(self, rtx_id: Optional[str]) -> Status:
+        models = await self.salary_dtalk_robot_curd.option(db=self.db, rtx_id=rtx_id)
         __list: List[Dict] = []
         for index, model in enumerate(models or [], start=1):
             item = await self.__robot_dict(model)
@@ -636,9 +644,9 @@ class SalaryNotifyDtalkService:
         await self.db.commit()
         return SuccessStatus(data={"md5": model.md5})
 
-    async def robot_detail(self, rtx_id: str, md5: str) -> Status:
+    async def robot_detail(self, rtx_id: Optional[str], md5: str) -> Status:
         __flag, data = await self.__valid_model_by_md5(
-            query_id=md5, query_type="robot", response_type="dict")
+            query_id=md5, query_type="robot", response_type="dict", rtx_id=rtx_id)
         if not __flag:
             return data
         return SuccessStatus(data=data)
@@ -715,10 +723,11 @@ class SalaryNotifyDtalkService:
         return SuccessStatus(data={"md5": md5})
 
     # - - - - - - - - - - - - - - - - - - - - 发送 - - - - - - - - - - - - - - - - - - - -
-    async def send_init(self, rtx_id: str, md5: str) -> Status:
-        __flag, model = await self.__get_alive_message(md5)
+    async def send_init(self, rtx_id: Optional[str], md5: str) -> Status:
+        __flag, model = await self.__valid_model_by_md5(
+            query_id=md5, query_type="message", rtx_id=rtx_id)
         if not __flag: return model
-        robots = await self.salary_dtalk_robot_curd.option(db=self.db)
+        robots = await self.salary_dtalk_robot_curd.option(db=self.db, rtx_id=rtx_id)
         robot_index: str = ""
         robot_enums: List[Dict] = []
         for robot in robots or []:
@@ -732,11 +741,13 @@ class SalaryNotifyDtalkService:
             "robotEnums": robot_enums
         })
 
-    async def resend_init(self, rtx_id: str, md5: str) -> Status:
+    async def resend_init(self, rtx_id: Optional[str], md5: str) -> Status:
         """重发初始化：加载配置中的 Sheet、各 Sheet 失败名单及机器人选项"""
-        __flag, model = await self.__get_alive_message(md5)
+        __flag, model = await self.__valid_model_by_md5(
+            query_id=md5, query_type="message", rtx_id=rtx_id)
         if not __flag: return model
-        robots: List[SalaryDtalkRobotModel] | None = await self.salary_dtalk_robot_curd.option(db=self.db)
+        robots: List[SalaryDtalkRobotModel] | None = await self.salary_dtalk_robot_curd.option(
+            db=self.db, rtx_id=rtx_id)
         robot_index: str = ""
         robot_enums: List[Dict] = []
         for robot in robots or []:
@@ -888,6 +899,7 @@ class SalaryNotifyDtalkService:
         message_model.update_time = get_now()
         await self.salary_dtalk_message_curd.update(db=self.db, model=message_model)
         
+        await self.db.commit()
         return SuccessStatus(data=__results)
 
     async def resend(self, rtx_id: str, params: Dict) -> Status:
@@ -1000,6 +1012,7 @@ class SalaryNotifyDtalkService:
         message_model.update_time = get_now()
         await self.salary_dtalk_message_curd.update(db=self.db, model=message_model)
 
+        await self.db.commit()
         return SuccessStatus(
             message=f"重发完成，成功 {len(resent_ok)} 人，仍失败 {len(resent_fail)} 人",
             data=__results

@@ -30,7 +30,7 @@ Life is short, I use python.
 
 ------------------------------------------------
 """
-from typing import List, Dict
+from typing import List, Dict, Optional
 from fastapi import APIRouter, Depends, Query, File, UploadFile, Form
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -41,7 +41,7 @@ from deploy.service.api.download import ApiDownloadService
 from deploy.service.api.upload import ApiUploadService
 from deploy.service.system.config.xtcs import SystemConfigXtcsService
 from deploy.utils.status import Status
-from deploy.utils.depend import depend_token_rtx
+from deploy.utils.depend import depend_token_rtx, auth_token_rtx
 from deploy.utils.decorator import watch_except
 from deploy.utils.depend import download_params, pageable_params
 
@@ -85,7 +85,7 @@ async def system_info(
 # - - - - - - - - - - - - - - - - - - - - 文件下载 - - - - - - - - - - - - - - - - - - - -
 @router.get("/download.enum", summary="[下载]枚举参数")
 async def download_enum(
-    token_rtx_id: str = Depends(depend_token_rtx),
+    token_rtx_id: Optional[str] = Depends(auth_token_rtx),
     download_service: ApiDownloadService = Depends(get_download_service)
 ) -> Status:
     return await download_service.download_enum(token_rtx_id)
@@ -94,10 +94,12 @@ async def download_enum(
 @router.post("/download", summary="[下载]下载")
 async def download(
     params: dict = Depends(download_params),
-    token_rtx_id: str = Depends(depend_token_rtx),
+    token_rtx_id: Optional[str] = Depends(auth_token_rtx),
+    audit_rtx_id: str = Depends(depend_token_rtx),
     download_service: ApiDownloadService = Depends(get_download_service)
 ) -> Status:
-    return await download_service.download(rtx_id=token_rtx_id, params=params)
+    return await download_service.download(
+        rtx_id=token_rtx_id, params=params, audit_rtx_id=audit_rtx_id)
 
 
 # - - - - - - - - - - - - - - - - - - - - 文件上传 - - - - - - - - - - - - - - - - - - - -

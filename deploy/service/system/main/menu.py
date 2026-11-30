@@ -205,6 +205,7 @@ class SystemMainMenuService:
         for k, v in model.items():
             setattr(new_model, k, v)
         await self.xtb_menu_curd.add(db=self.db, model=new_model)
+        await self.db.commit()
         return SuccessStatus()
 
     async def update(self, rtx_id: str, model: Dict) -> Status:
@@ -232,6 +233,7 @@ class SystemMainMenuService:
         for k, v in model.items():
             setattr(data, k, v)
         await self.xtb_menu_curd.update(db=self.db, model=data)
+        await self.db.commit()
         return SuccessStatus()
 
     async def delete_(self, rtx_id: str, md5: str) -> Status:
@@ -244,6 +246,7 @@ class SystemMainMenuService:
         setattr(data, "delete_rtx", rtx_id)
         setattr(data, "delete_time", get_now())
         await self.xtb_menu_curd.update(db=self.db, model=data)
+        await self.db.commit()
         return SuccessStatus()
 
     async def status(self, rtx_id: str, md5: str, value: bool) -> Status:
@@ -256,4 +259,5 @@ class SystemMainMenuService:
         setattr(data, "delete_rtx", rtx_id)
         setattr(data, "delete_time", get_now())
         await self.xtb_menu_curd.update(db=self.db, model=data)
+        await self.db.commit()
         return SuccessStatus()

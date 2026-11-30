@@ -128,6 +128,7 @@ class ApiUploadService:
             "success": __success_list,
             "failed": __request_len - __success_list
         }
+        await self.db.commit()
         if __success_list == __request_len:
             return SuccessStatus(data=__data)
         elif __success_list == 0:

@@ -141,6 +141,7 @@ class SetterProfileService:
         setattr(data, "update_rtx", rtx_id)
         setattr(data, "update_time", get_now())
         await self.xtb_user_curd.update(db=self.db, model=data)
+        await self.db.commit()
         return SuccessStatus()
 
     async def profile_password(self, rtx_id: str, model: dict) -> Status:
@@ -165,6 +166,7 @@ class SetterProfileService:
 
         setattr(data, "password", generator_md5(v=newPassword))
         await self.xtb_user_curd.update(db=self.db, model=data)
+        await self.db.commit()
         return SuccessStatus()
 
     async def profile_log(self, rtx_id: str, params: dict) -> Status:
@@ -262,6 +264,7 @@ class SetterProfileService:
             avatar.update_time = __now
             await self.xtb_user_avatar_curd.update(db=self.db, model=avatar)
             result["favoriteCount"] = avatar.favorite
+        await self.db.commit()
         return SuccessStatus(data=result)
 
     async def profile_avatar_set(self, rtx_id: str, md5: str) -> Status:
@@ -284,6 +287,7 @@ class SetterProfileService:
             avatar.update_time = _now
             await self.xtb_user_curd.update(db=self.db, model=user)
             await self.xtb_user_avatar_curd.update(db=self.db, model=avatar)
+        await self.db.commit()
         return SuccessStatus(data={"url": avatar.url, "count": avatar.count})
 
     async def profile_avatar(self, rtx_id: str, image_file: UploadFile) -> Status:
@@ -316,5 +320,6 @@ class SetterProfileService:
         new_image_url = cloud_res.get('data').get('url')
         setattr(data, "avatar", new_image_url)
         await self.xtb_user_curd.update(db=self.db, model=data)
+        await self.db.commit()
         return SuccessStatus(data={"url": new_image_url})
 

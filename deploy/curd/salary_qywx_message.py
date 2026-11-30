@@ -38,20 +38,26 @@ class SalaryQywxMessageCurd(BaseCurd):
         return SalaryQywxMessageModel.status != True
 
     @classmethod
-    async def get_by_md5(cls, db: AsyncSession, md5: str) -> Optional[SalaryQywxMessageModel]:
+    async def get_by_md5(
+            cls, db: AsyncSession, md5: str, rtx_id: Optional[str] = None
+    ) -> Optional[SalaryQywxMessageModel]:
         try:
             stmt = select(SalaryQywxMessageModel).where(SalaryQywxMessageModel.md5 == md5)
+            if rtx_id:
+                stmt = stmt.where(SalaryQywxMessageModel.create_rtx == rtx_id)
             result = await db.execute(stmt)
             return result.scalar_one_or_none()
         except Exception as e:
             raise SQLDBHandleException(f"[{cls.__name__}*查询One]{e}")
 
     @classmethod
-    async def count(cls, db: AsyncSession) -> int:
+    async def count(cls, db: AsyncSession, rtx_id: Optional[str] = None) -> int:
         try:
             stmt = select(func.count(SalaryQywxMessageModel.id)).where(
                 cls._not_deleted()
             )
+            if rtx_id:
+                stmt = stmt.where(SalaryQywxMessageModel.create_rtx == rtx_id)
             result = await db.execute(stmt)
             return result.scalar()
         except Exception as e:
@@ -60,14 +66,14 @@ class SalaryQywxMessageCurd(BaseCurd):
     @classmethod
     async def pagination(
             cls, db: AsyncSession, offset: int = 0, limit: int = 15,
-            content: Optional[str] = None, *args, **kwargs
+            rtx_id: Optional[str] = None, *args, **kwargs
     ) -> Optional[List[SalaryQywxMessageModel]]:
         try:
             stmt = select(SalaryQywxMessageModel).where(
                 cls._not_deleted()
             )
-            if content:
-                stmt = stmt.where(SalaryQywxMessageModel.file_name.like("%%%s%%" % content))
+            if rtx_id:
+                stmt = stmt.where(SalaryQywxMessageModel.create_rtx == rtx_id)
             stmt = stmt.order_by(desc(SalaryQywxMessageModel.create_time)).offset(offset).limit(limit)
             result = await db.execute(stmt)
             return result.scalars().all()
@@ -75,17 +81,22 @@ class SalaryQywxMessageCurd(BaseCurd):
             raise SQLDBHandleException(f"[{cls.__name__}*查询All]{e}")
 
     @classmethod
-    async def download(cls, db: AsyncSession, params: Dict, *args, **kwargs) -> Optional[List]:
-        return await cls.list_all(db=db, md5_list=(params or {}).get("list"))
+    async def download(
+            cls, db: AsyncSession, params: Dict, *args, rtx_id: Optional[str] = None, **kwargs
+    ) -> Optional[List]:
+        return await cls.list_all(
+            db=db, md5_list=(params or {}).get("list"), rtx_id=rtx_id)
 
     @classmethod
     async def list_all(
-            cls, db: AsyncSession, md5_list: Optional[List] = None
+            cls, db: AsyncSession, md5_list: Optional[List] = None, rtx_id: Optional[str] = None
     ) -> Optional[List[SalaryQywxMessageModel]]:
         try:
             stmt = select(SalaryQywxMessageModel).where(
                 cls._not_deleted()
             )
+            if rtx_id:
+                stmt = stmt.where(SalaryQywxMessageModel.create_rtx == rtx_id)
             if md5_list:
                 stmt = stmt.where(SalaryQywxMessageModel.md5.in_(md5_list))
             stmt = stmt.order_by(desc(SalaryQywxMessageModel.create_time))

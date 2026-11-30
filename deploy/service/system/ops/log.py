@@ -172,6 +172,7 @@ class SystemOpsLogService:
         for k, v in model.items():
             setattr(data, k, v)
         await self.xtb_request_curd.update(db=self.db, model=data)
+        await self.db.commit()
         return SuccessStatus()
 
     async def delete_(self, rtx_id: str, md5: str) -> Status:
@@ -184,6 +185,7 @@ class SystemOpsLogService:
         setattr(data, "delete_rtx", rtx_id)
         setattr(data, "delete_time", get_now())
         await self.xtb_request_curd.update(db=self.db, model=data)
+        await self.db.commit()
         return SuccessStatus()
 
     async def batch_delete(self, rtx_id: str, md5_list: List) -> Status:
@@ -192,6 +194,7 @@ class SystemOpsLogService:
             return FailureStatus(code=status_code.CODE_501_DATA_NOT_EXIST)
         request_count: int = len(md5_list)
         await self.xtb_request_curd.batch_soft_delete_update(db=self.db, md5_list=md5_list, rtx_id=rtx_id)
+        await self.db.commit()
         return SuccessStatus() if query_count == request_count \
             else FailureStatus(code=status_code.CODE_508_DATA_PART_DELETE,
                                message=f"总数{request_count}，成功删除{query_count}，查询失败{request_count - query_count}")

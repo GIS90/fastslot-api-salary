@@ -30,7 +30,6 @@ Life is short, I use python.
 
 ------------------------------------------------
 """
-from fastslot-api-salary.deploy.schema.dao.xtb_xtcs import XtbXtcsModel
 import json
 from typing import Dict, List, Tuple, Literal, Any, Optional, Union
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -146,7 +145,7 @@ class SystemConfigDictService:
             redis_value = self.redis_cli.get_key(key=redis_key)
             if redis_value: return int(redis_value)
         # 数据库
-        model: XtbXtcsModel | None = await self.xtb_xtcs_curd.get_by_key(db=self.db, key=XtbXtcsKEY.REDIS_CACHE_EXPIRE.value, filter_lock=True)
+        model = await self.xtb_xtcs_curd.get_by_key(db=self.db, key=XtbXtcsKEY.REDIS_CACHE_EXPIRE.value, filter_lock=True)
         if model and getattr(model, "value", None):
             if self.redis_cli.ping():
                 self.redis_cli.set_key(key=redis_key, value=getattr(model, "value"))
@@ -242,6 +241,7 @@ class SystemConfigDictService:
 
         setattr(data, "lock", params.get("value"))
         await self.csb_ek_curd.update(db=self.db, model=data)
+        await self.db.commit()
         return SuccessStatus()
 
     async def dk_add(self, rtx_id: str, model: Dict) -> Status:
@@ -262,6 +262,7 @@ class SystemConfigDictService:
         for k, v in model.items():
             setattr(new_model, k, v)
         await self.csb_ek_curd.add(db=self.db, model=new_model)
+        await self.db.commit()
         return SuccessStatus()
 
     async def dk_update(self, rtx_id: str, model: Dict) -> Status:
@@ -278,6 +279,7 @@ class SystemConfigDictService:
         for k, v in model.items():
             setattr(data, k, v)
         await self.csb_ek_curd.update(db=self.db, model=data)
+        await self.db.commit()
         return SuccessStatus()
 
     async def dk_delete(self, rtx_id: str, md5: str) -> Status:
@@ -290,6 +292,7 @@ class SystemConfigDictService:
         setattr(data, "delete_rtx", rtx_id)
         setattr(data, "delete_time", get_now())
         await self.csb_ek_curd.update(db=self.db, model=data)
+        await self.db.commit()
         return SuccessStatus()
 
     async def de_pagination(self, rtx_id: str, params: Dict) -> Status:
@@ -353,6 +356,7 @@ class SystemConfigDictService:
         if params.get("value"):
             # 删除缓存
             await self.__clear_dict_redis_by_man(getattr(data, 'name'))
+        await self.db.commit()
         return SuccessStatus()
 
     async def de_add_init(self, rtx_id: str,) -> Status:
@@ -381,6 +385,7 @@ class SystemConfigDictService:
         for k, v in model.items():
             setattr(new_model, k, v)
         await self.csb_ev_curd.add(db=self.db, model=new_model)
+        await self.db.commit()
         return SuccessStatus()
 
     async def de_update(self, rtx_id: str, model: Dict) -> Status:
@@ -400,6 +405,7 @@ class SystemConfigDictService:
         await self.csb_ev_curd.update(db=self.db, model=data)
         # 删除缓存
         await self.__clear_dict_redis_by_man(key=getattr(data, 'name'))
+        await self.db.commit()
         return SuccessStatus()
 
     async def de_delete(self, rtx_id: str, md5: str) -> Status:
@@ -414,6 +420,7 @@ class SystemConfigDictService:
         await self.csb_ev_curd.update(db=self.db, model=data)
         # 删除缓存
         await self.__clear_dict_redis_by_man(key=getattr(data, 'name'))
+        await self.db.commit()
         return SuccessStatus()
 
     async def de_batch_delete(self, rtx_id: str, md5_list: List) -> Status:
@@ -422,6 +429,7 @@ class SystemConfigDictService:
             return FailureStatus(code=status_code.CODE_501_DATA_NOT_EXIST)
         request_count: int = len(md5_list)
         await self.csb_ev_curd.batch_soft_delete_update(db=self.db, md5_list=md5_list, rtx_id=rtx_id)
+        await self.db.commit()
         return SuccessStatus() if query_count == request_count \
             else FailureStatus(code=status_code.CODE_508_DATA_PART_DELETE,
                                message=f"总数{request_count}，成功删除{query_count}，查询失败{request_count - query_count}")

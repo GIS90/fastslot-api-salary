@@ -38,9 +38,13 @@ class SalaryQywxRobotCurd(BaseCurd):
         return SalaryQywxRobotModel.status != True
 
     @classmethod
-    async def get_by_md5(cls, db: AsyncSession, md5: str) -> Optional[SalaryQywxRobotModel]:
+    async def get_by_md5(
+            cls, db: AsyncSession, md5: str, rtx_id: Optional[str] = None
+    ) -> Optional[SalaryQywxRobotModel]:
         try:
             stmt = select(SalaryQywxRobotModel).where(SalaryQywxRobotModel.md5 == md5)
+            if rtx_id:
+                stmt = stmt.where(SalaryQywxRobotModel.create_rtx == rtx_id)
             result = await db.execute(stmt)
             return result.scalar_one_or_none()
         except Exception as e:
@@ -65,11 +69,13 @@ class SalaryQywxRobotCurd(BaseCurd):
             raise SQLDBHandleException(f"[{cls.__name__}*查询One]{e}")
 
     @classmethod
-    async def count(cls, db: AsyncSession) -> int:
+    async def count(cls, db: AsyncSession, rtx_id: Optional[str] = None) -> int:
         try:
             stmt = select(func.count(SalaryQywxRobotModel.id)).where(
                 cls._not_deleted()
             )
+            if rtx_id:
+                stmt = stmt.where(SalaryQywxRobotModel.create_rtx == rtx_id)
             result = await db.execute(stmt)
             return result.scalar()
         except Exception as e:
@@ -77,31 +83,42 @@ class SalaryQywxRobotCurd(BaseCurd):
 
     @classmethod
     async def pagination(
-            cls, db: AsyncSession, offset: int = 0, limit: int = 15, *args, **kwargs
+            cls, db: AsyncSession, offset: int = 0, limit: int = 15,
+            *args, rtx_id: Optional[str] = None, **kwargs
     ) -> Optional[List[SalaryQywxRobotModel]]:
         try:
             stmt = select(SalaryQywxRobotModel).where(
                 cls._not_deleted()
-            ).order_by(asc(SalaryQywxRobotModel.create_time)).offset(offset).limit(limit)
+            )
+            if rtx_id:
+                stmt = stmt.where(SalaryQywxRobotModel.create_rtx == rtx_id)
+            stmt = stmt.order_by(asc(SalaryQywxRobotModel.create_time)).offset(offset).limit(limit)
             result = await db.execute(stmt)
             return result.scalars().all()
         except Exception as e:
             raise SQLDBHandleException(f"[{cls.__name__}*查询All]{e}")
 
     @classmethod
-    async def option(cls, db: AsyncSession) -> Optional[List[SalaryQywxRobotModel]]:
+    async def option(
+            cls, db: AsyncSession, rtx_id: Optional[str] = None
+    ) -> Optional[List[SalaryQywxRobotModel]]:
         try:
             stmt = select(SalaryQywxRobotModel).where(
                 cls._not_deleted()
-            ).order_by(asc(SalaryQywxRobotModel.create_time))
+            )
+            if rtx_id:
+                stmt = stmt.where(SalaryQywxRobotModel.create_rtx == rtx_id)
+            stmt = stmt.order_by(asc(SalaryQywxRobotModel.create_time))
             result = await db.execute(stmt)
             return result.scalars().all()
         except Exception as e:
             raise SQLDBHandleException(f"[{cls.__name__}*查询All]{e}")
 
     @classmethod
-    async def download(cls, db: AsyncSession, params: Dict, *args, **kwargs) -> Optional[List]:
-        return await cls.option(db=db)
+    async def download(
+            cls, db: AsyncSession, params: Dict, *args, rtx_id: Optional[str] = None, **kwargs
+    ) -> Optional[List]:
+        return await cls.option(db=db, rtx_id=rtx_id)
 
     @classmethod
     async def clear_select(cls, db: AsyncSession) -> None:

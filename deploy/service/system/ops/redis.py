@@ -204,6 +204,7 @@ class SystemOpsRedisService:
         for k, v in model.items():
             setattr(new_model, k, v)
         await self.config_curd.add(db=self.db, model=new_model)
+        await self.db.commit()
         return SuccessStatus()
 
     async def config_update(self, rtx_id: str, model: Dict) -> Status:
@@ -215,6 +216,7 @@ class SystemOpsRedisService:
         for k, v in model.items():
             setattr(data, k, v)
         await self.config_curd.update(db=self.db, model=data)
+        await self.db.commit()
         return SuccessStatus()
 
     async def config_delete(self, rtx_id: str, md5: str) -> Status:
@@ -227,6 +229,7 @@ class SystemOpsRedisService:
         data.delete_rtx = rtx_id
         data.delete_time = get_now()
         await self.config_curd.update(db=self.db, model=data)
+        await self.db.commit()
         return SuccessStatus()
 
     async def config_test(self, model: Dict) -> Status:
@@ -450,6 +453,7 @@ class SystemOpsRedisService:
         for k, v in model.items():
             setattr(new_model, k, v)
         await self.rule_curd.add(db=self.db, model=new_model)
+        await self.db.commit()
         return SuccessStatus()
 
     async def rule_update(self, rtx_id: str, model: Dict) -> Status:
@@ -463,6 +467,7 @@ class SystemOpsRedisService:
         for k, v in model.items():
             setattr(data, k, v)
         await self.rule_curd.update(db=self.db, model=data)
+        await self.db.commit()
         return SuccessStatus()
 
     async def rule_delete(self, rtx_id: str, md5: str) -> Status:
@@ -472,6 +477,7 @@ class SystemOpsRedisService:
         data.delete_rtx = rtx_id
         data.delete_time = get_now()
         await self.rule_curd.update(db=self.db, model=data)
+        await self.db.commit()
         return SuccessStatus()
 
     async def rule_batch_delete(self, rtx_id: str, md5_list: List[str]) -> Status:
@@ -482,6 +488,7 @@ class SystemOpsRedisService:
             return FailureStatus(code=status_code.CODE_508_DATA_PART_DELETE,
                                  message=f"总数{len(md5_list)}，实际删除{len(models)}")
         await self.rule_curd.batch_soft_delete_update(db=self.db, md5_list=md5_list, rtx_id=rtx_id)
+        await self.db.commit()
         return SuccessStatus()
 
     async def rule_lock(self, rtx_id: str, params: Dict) -> Status:
@@ -491,6 +498,7 @@ class SystemOpsRedisService:
         data.update_rtx = rtx_id
         data.update_time = get_now()
         await self.rule_curd.update(db=self.db, model=data)
+        await self.db.commit()
         return SuccessStatus()
 
     # ======================== 预览与清理 ========================
@@ -548,6 +556,7 @@ class SystemOpsRedisService:
             rule.update_time = get_now()
             await self.rule_curd.update(db=self.db, model=rule)
             LOG.info(f"[SystemOpsRedisService*清理] 规则[{rule.name}] 键数[{affected}] 操作人[{rtx_id}]")
+            await self.db.commit()
             return SuccessStatus(data={
                 "rule": rule.name, "config": config.name, "count": affected, "sample": sample,
             })

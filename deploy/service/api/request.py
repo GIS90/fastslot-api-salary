@@ -95,4 +95,6 @@ class ApiRequestService:
         # 新增到数据库
         await self.xtb_request_curd.add(db=self.db, model=new_model)
 
+        await self.db.commit()
+
 

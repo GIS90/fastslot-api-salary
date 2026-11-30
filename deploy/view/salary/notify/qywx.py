@@ -18,7 +18,7 @@ python version:
 
 ------------------------------------------------
 """
-from typing import Annotated, Dict
+from typing import Annotated, Dict, Optional
 from fastapi import APIRouter, Depends, Body, Query, BackgroundTasks
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -28,7 +28,7 @@ from deploy.service.salary.notify.task_runner import run_notify_task
 from deploy.utils.notify_task import NotifyTaskStatus, create_task, get_task
 from deploy.utils.status import Status, SuccessStatus, FailureStatus
 from deploy.utils.status_value import StatusCode as status_code
-from deploy.utils.depend import pageable_params, depend_token_rtx, md5_params
+from deploy.utils.depend import pageable_params, depend_token_rtx, md5_params, auth_token_rtx
 from deploy.schema.po.salary_notify_qywx import (
     SalaryQywxUpdateModel,
     SalaryQywxRobotAddModel,
@@ -53,7 +53,7 @@ def get_service(db: AsyncSession = Depends(get_session)) -> SalaryNotifyQywxServ
 @router.get("/qywx.list", summary="数据列表")
 async def pagination(
     params: Dict = Depends(pageable_params),
-    token_rtx_id: str = Depends(depend_token_rtx),
+    token_rtx_id: Optional[str] = Depends(auth_token_rtx),
     service: SalaryNotifyQywxService = Depends(get_service)
 ) -> Status:
     return await service.pagination(rtx_id=token_rtx_id, params=params)
@@ -62,7 +62,7 @@ async def pagination(
 @router.get("/qywx", summary="通过Md5-Id获取单条数据")
 async def one(
     md5: str = Depends(md5_params),
-    token_rtx_id: str = Depends(depend_token_rtx),
+    token_rtx_id: Optional[str] = Depends(auth_token_rtx),
     service: SalaryNotifyQywxService = Depends(get_service)
 ) -> Status:
     return await service.detail(rtx_id=token_rtx_id, md5=md5)
@@ -81,7 +81,7 @@ async def update(
 async def change_sheet(
     md5: str = Depends(md5_params),
     sheet: str = Query(..., min_length=1, max_length=4, description="Sheet索引"),
-    token_rtx_id: str = Depends(depend_token_rtx),
+    token_rtx_id: Optional[str] = Depends(auth_token_rtx),
     service: SalaryNotifyQywxService = Depends(get_service)
 ) -> Status:
     return await service.change_sheet(rtx_id=token_rtx_id, md5=md5, sheet=sheet)
@@ -109,7 +109,7 @@ async def delete_batch(
 @router.get("/qywx.sendInit", summary="发送初始化")
 async def send_init(
     md5: str = Depends(md5_params),
-    token_rtx_id: str = Depends(depend_token_rtx),
+    token_rtx_id: Optional[str] = Depends(auth_token_rtx),
     service: SalaryNotifyQywxService = Depends(get_service)
 ) -> Status:
     return await service.send_init(rtx_id=token_rtx_id, md5=md5)
@@ -142,7 +142,7 @@ async def notify_task(
 @router.get("/qywx.resendInit", summary="重发失败人员初始化")
 async def resend_init(
     md5: str = Depends(md5_params),
-    token_rtx_id: str = Depends(depend_token_rtx),
+    token_rtx_id: Optional[str] = Depends(auth_token_rtx),
     service: SalaryNotifyQywxService = Depends(get_service)
 ) -> Status:
     return await service.resend_init(rtx_id=token_rtx_id, md5=md5)
@@ -182,7 +182,7 @@ async def message_template_save(
 # - - - - - - - - - - - - - - - - - - - - 机器人配置 - - - - - - - - - - - - - - - - - - - -
 @router.get("/qywx/robot.list", summary="机器人列表")
 async def robot_list(
-    token_rtx_id: str = Depends(depend_token_rtx),
+    token_rtx_id: Optional[str] = Depends(auth_token_rtx),
     service: SalaryNotifyQywxService = Depends(get_service)
 ) -> Status:
     return await service.robot_list(rtx_id=token_rtx_id)
@@ -200,7 +200,7 @@ async def robot_add(
 @router.get("/qywx/robot", summary="机器人详情")
 async def robot_detail(
     md5: str = Depends(md5_params),
-    token_rtx_id: str = Depends(depend_token_rtx),
+    token_rtx_id: Optional[str] = Depends(auth_token_rtx),
     service: SalaryNotifyQywxService = Depends(get_service)
 ) -> Status:
     return await service.robot_detail(rtx_id=token_rtx_id, md5=md5)

@@ -189,6 +189,7 @@ class SystemOpsDepartService:
             "pid": params.get("pid"),
             "label": params["name"]
         }
+        await self.db.commit()
         return SuccessStatus(data=data)
 
     async def one_by_md5(self, rtx_id: str, md5: str) -> Status:
@@ -272,6 +273,7 @@ class SystemOpsDepartService:
             except:
                 pass
 
+        await self.db.commit()
         return SuccessStatus()
 
     async def drag(self, rtx_id: str, params: Dict) -> Status:
@@ -312,6 +314,7 @@ class SystemOpsDepartService:
             except:
                 pass
 
+        await self.db.commit()
         return SuccessStatus()
 
     async def delete_(self, rtx_id: str, md5: str) -> Status:
@@ -324,6 +327,7 @@ class SystemOpsDepartService:
         setattr(data, "delete_rtx", rtx_id)
         setattr(data, "delete_time", get_now())
         await self.xtb_department_curd.update(db=self.db, model=data)
+        await self.db.commit()
         return SuccessStatus()
 
     async def batch_delete(self, rtx_id: str, md5_list: List) -> Status:
@@ -335,6 +339,7 @@ class SystemOpsDepartService:
         query_count: int = len(db_model)
         request_count: int = len(md5_list)
         await self.xtb_department_curd.batch_soft_delete_update(db=self.db, md5_list=md5_list, rtx_id=rtx_id)
+        await self.db.commit()
         return SuccessStatus() if query_count == request_count \
             else FailureStatus(code=status_code.CODE_508_DATA_PART_DELETE,
                                message=f"总数{request_count}，成功删除{query_count}，查询失败{request_count - query_count}")

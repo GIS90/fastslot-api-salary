@@ -50,9 +50,13 @@ class SalaryEmailRobotCurd(BaseCurd):
         return SalaryEmailRobotModel.status != True
 
     @classmethod
-    async def get_by_md5(cls, db: AsyncSession, md5: str) -> Optional[SalaryEmailRobotModel]:
+    async def get_by_md5(
+            cls, db: AsyncSession, md5: str, rtx_id: Optional[str] = None
+    ) -> Optional[SalaryEmailRobotModel]:
         try:
             stmt = select(SalaryEmailRobotModel).where(SalaryEmailRobotModel.md5 == md5)
+            if rtx_id:
+                stmt = stmt.where(SalaryEmailRobotModel.create_rtx == rtx_id)
             result = await db.execute(stmt)
             return result.scalar_one_or_none()
         except Exception as e:
@@ -77,11 +81,13 @@ class SalaryEmailRobotCurd(BaseCurd):
             raise SQLDBHandleException(f"[{cls.__name__}*查询One]{e}")
 
     @classmethod
-    async def count(cls, db: AsyncSession) -> int:
+    async def count(cls, db: AsyncSession, rtx_id: Optional[str] = None) -> int:
         try:
             stmt = select(func.count(SalaryEmailRobotModel.id)).where(
                 cls._not_deleted()
             )
+            if rtx_id:
+                stmt = stmt.where(SalaryEmailRobotModel.create_rtx == rtx_id)
             result = await db.execute(stmt)
             return result.scalar()
         except Exception as e:
@@ -89,27 +95,38 @@ class SalaryEmailRobotCurd(BaseCurd):
 
     @classmethod
     async def pagination(
-            cls, db: AsyncSession, offset: int = 0, limit: int = 15, *args, **kwargs
+            cls, db: AsyncSession, offset: int = 0, limit: int = 15,
+            *args, rtx_id: Optional[str] = None, **kwargs
     ) -> Optional[List[SalaryEmailRobotModel]]:
         try:
             stmt = select(SalaryEmailRobotModel).where(
                 cls._not_deleted()
-            ).order_by(asc(SalaryEmailRobotModel.create_time)).offset(offset).limit(limit)
+            )
+            if rtx_id:
+                stmt = stmt.where(SalaryEmailRobotModel.create_rtx == rtx_id)
+            stmt = stmt.order_by(asc(SalaryEmailRobotModel.create_time)).offset(offset).limit(limit)
             result = await db.execute(stmt)
             return result.scalars().all()
         except Exception as e:
             raise SQLDBHandleException(f"[{cls.__name__}*查询All]{e}")
 
     @classmethod
-    async def download(cls, db: AsyncSession, params: Dict, *args, **kwargs) -> Optional[List]:
-        return await cls.option(db=db)
+    async def download(
+            cls, db: AsyncSession, params: Dict, *args, rtx_id: Optional[str] = None, **kwargs
+    ) -> Optional[List]:
+        return await cls.option(db=db, rtx_id=rtx_id)
 
     @classmethod
-    async def option(cls, db: AsyncSession) -> Optional[List[SalaryEmailRobotModel]]:
+    async def option(
+            cls, db: AsyncSession, rtx_id: Optional[str] = None
+    ) -> Optional[List[SalaryEmailRobotModel]]:
         try:
             stmt = select(SalaryEmailRobotModel).where(
                 cls._not_deleted()
-            ).order_by(asc(SalaryEmailRobotModel.create_time))
+            )
+            if rtx_id:
+                stmt = stmt.where(SalaryEmailRobotModel.create_rtx == rtx_id)
+            stmt = stmt.order_by(asc(SalaryEmailRobotModel.create_time))
             result = await db.execute(stmt)
             return result.scalars().all()
         except Exception as e:

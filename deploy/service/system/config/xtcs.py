@@ -168,6 +168,7 @@ class SystemConfigXtcsService:
             # True 删除 False 新增
             self.redis_cli.delete_key(redis_key) if params.get("value") \
                 else self.redis_cli.set_key(key=redis_key, value=getattr(data, "value"))
+        await self.db.commit()
         return SuccessStatus()
 
     async def __redis_key(self, key: str) -> str:
@@ -196,6 +197,7 @@ class SystemConfigXtcsService:
         for k, v in model.items():
             setattr(new_model, k, v)
         await self.xtb_xtcs_curd.add(db=self.db, model=new_model)
+        await self.db.commit()
         return SuccessStatus()
 
     async def update(self, rtx_id: str, model: Dict) -> Status:
@@ -226,6 +228,7 @@ class SystemConfigXtcsService:
         if model.get("key") in __all_key and self.redis_cli.ping():
             redis_key = await self.__redis_key(key=model.get("key"))
             self.redis_cli.set_key(key=redis_key, value=model.get("value"))
+        await self.db.commit()
         return SuccessStatus()
 
     async def delete_(self, rtx_id: str, md5: str) -> Status:
@@ -243,6 +246,7 @@ class SystemConfigXtcsService:
         if getattr(data, "key") in __all_key and self.redis_cli.ping():
             redis_key = await self.__redis_key(key=getattr(data, "key"))
             self.redis_cli.delete_key(redis_key)
+        await self.db.commit()
         return SuccessStatus()
 
     async def batch_delete(self, rtx_id: str, md5_list: List) -> Status:
@@ -251,6 +255,7 @@ class SystemConfigXtcsService:
             return FailureStatus(code=status_code.CODE_501_DATA_NOT_EXIST)
         request_count: int = len(md5_list)
         await self.xtb_xtcs_curd.batch_soft_delete_update(db=self.db, md5_list=md5_list, rtx_id=rtx_id)
+        await self.db.commit()
         return SuccessStatus() if query_count == request_count \
             else FailureStatus(code=status_code.CODE_508_DATA_PART_DELETE,
                                message=f"总数{request_count}，成功删除{query_count}，查询失败{request_count - query_count}")

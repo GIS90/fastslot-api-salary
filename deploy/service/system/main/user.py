@@ -241,6 +241,7 @@ class SystemMainUserService:
         setattr(data, "delete_rtx", rtx_id)
         setattr(data, "delete_time", get_now())
         await self.xtb_user_curd.update(db=self.db, model=data)
+        await self.db.commit()
         return SuccessStatus()
 
     async def __generator_default_password(
@@ -269,6 +270,7 @@ class SystemMainUserService:
 
         setattr(data, "password", await self.__generator_default_password(encrypt=True))
         await self.xtb_user_curd.update(db=self.db, model=data)
+        await self.db.commit()
         return SuccessStatus()
 
     async def add_enum(self, rtx_id: str) -> Status:
@@ -315,6 +317,7 @@ class SystemMainUserService:
         for k, v in model.items():
             setattr(new_model, k, v)
         await self.xtb_user_curd.add(db=self.db, model=new_model)
+        await self.db.commit()
         return SuccessStatus()
 
     async def update(self, rtx_id: str, model: Dict) -> Status:
@@ -333,6 +336,7 @@ class SystemMainUserService:
         for k, v in model.items():
             setattr(data, k, v)
         await self.xtb_user_curd.update(db=self.db, model=data)
+        await self.db.commit()
         return SuccessStatus()
 
     async def delete_hard(self, rtx_id: str, md5: str) -> Status:
@@ -347,6 +351,7 @@ class SystemMainUserService:
             return data
 
         await self.xtb_user_curd.delete(db=self.db, model=data)
+        await self.db.commit()
         return SuccessStatus()
 
     async def delete_soft(self, rtx_id: str, md5: str) -> Status:
@@ -364,6 +369,7 @@ class SystemMainUserService:
         setattr(data, "delete_rtx", rtx_id)
         setattr(data, "delete_time", get_now())
         await self.xtb_user_curd.update(db=self.db, model=data)
+        await self.db.commit()
         return SuccessStatus()
 
     async def __verify_contain_admin_user(self, md5_list: List) -> Tuple[bool, Any]:
@@ -384,6 +390,7 @@ class SystemMainUserService:
         query_count: int = len(data)
         request_count: int = len(md5_list)
         await self.xtb_user_curd.batch_delete(db=self.db, md5_list=md5_list)
+        await self.db.commit()
         return (
             SuccessStatus()
             if query_count == request_count
@@ -402,6 +409,7 @@ class SystemMainUserService:
         await self.xtb_user_curd.batch_soft_delete_update(
             db=self.db, md5_list=md5_list, rtx_id=rtx_id
         )
+        await self.db.commit()
         return (
             SuccessStatus()
             if query_count == request_count

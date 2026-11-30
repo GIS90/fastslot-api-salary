@@ -174,6 +174,7 @@ class SystemOpsAvatarService:
         for k, v in model.items():
             setattr(new_model, k, v)
         await self.xtb_user_avatar_curd.add(db=self.db, model=new_model)
+        await self.db.commit()
         return SuccessStatus()
 
     async def lock(self, rtx_id: str, params: Dict) -> Status:
@@ -189,6 +190,7 @@ class SystemOpsAvatarService:
         setattr(data, "update_rtx", rtx_id)
         setattr(data, "update_time", get_now())
         await self.xtb_user_avatar_curd.update(db=self.db, model=data)
+        await self.db.commit()
         return SuccessStatus()
 
     async def update(self, rtx_id: str, model: Dict) -> Status:
@@ -204,6 +206,7 @@ class SystemOpsAvatarService:
         for k, v in model.items():
             setattr(data, k, v)
         await self.xtb_user_avatar_curd.update(db=self.db, model=data)
+        await self.db.commit()
         return SuccessStatus()
 
     async def delete_hard(self, rtx_id: str, md5: str) -> Status:
@@ -213,6 +216,7 @@ class SystemOpsAvatarService:
         if not __flag: return data
 
         await self.xtb_user_avatar_curd.delete(db=self.db, model=data)
+        await self.db.commit()
         return SuccessStatus()
 
     async def delete_soft(self, rtx_id: str, md5: str) -> Status:
@@ -225,6 +229,7 @@ class SystemOpsAvatarService:
         setattr(data, "delete_rtx", rtx_id)
         setattr(data, "delete_time", get_now())
         await self.xtb_user_avatar_curd.update(db=self.db, model=data)
+        await self.db.commit()
         return SuccessStatus()
 
     async def __verify_models(self, md5_list: List) -> List:
@@ -235,6 +240,7 @@ class SystemOpsAvatarService:
         query_count: int = len(data)
         request_count: int = len(md5_list)
         await self.xtb_user_avatar_curd.batch_delete(db=self.db, md5_list=md5_list)
+        await self.db.commit()
         return SuccessStatus() if query_count == request_count \
             else FailureStatus(code=status_code.CODE_508_DATA_PART_DELETE,
                                message=f"总数{request_count}，成功删除{query_count}，查询失败{request_count-query_count}")
@@ -244,6 +250,7 @@ class SystemOpsAvatarService:
         query_count: int = len(data)
         request_count: int = len(md5_list)
         await self.xtb_user_avatar_curd.batch_soft_delete_update(db=self.db, md5_list=md5_list, rtx_id=rtx_id)
+        await self.db.commit()
         return SuccessStatus() if query_count == request_count \
             else FailureStatus(code=status_code.CODE_508_DATA_PART_DELETE,
                                message=f"总数{request_count}，成功删除{query_count}，查询失败{request_count - query_count}")
