@@ -41,7 +41,7 @@ salary_email_message_detail_fields: List = [
     {"key": "cur_sheet", "type": ft.STR, "name": "curSheet", "null": True},
     {"key": "nsheet", "type": ft.INT, "name": "nsheet", "null": True},
     {"key": "success", "type": ft.STR, "name": "success", "null": True},
-    {"key": "failure", "type": ft.STR, "name": "failure", "null": True},
+    {"key": "failure", "type": ft.STR, "name": "failure", "null": True}
 ]
 
 # 邮件邮件服务-详情字段
@@ -54,6 +54,7 @@ salary_email_robot_detail_fields: List = [
     {"key": "select", "type": ft.BOOL, "name": "select", "null": True},
     {"key": "description", "type": ft.STR, "name": "description", "null": True},
     {"key": "create_time", "type": ft.DATETIME, "name": "createTime", "null": True},
+    {"key": "create_rtx", "type": ft.STR, "name": "createRtx", "null": True}
 ]
 
 # 邮件消息模板-详情字段
@@ -65,6 +66,5 @@ salary_email_template_detail_fields: List = [
     {"key": "label_bold", "type": ft.BOOL, "name": "labelBold", "null": True},
     {"key": "content_font_size", "type": ft.INT, "name": "contentFontSize", "null": True},
     {"key": "ending_font_size", "type": ft.INT, "name": "endingFontSize", "null": True},
-    {"key": "ending", "type": ft.STR, "name": "ending", "null": True},
-    {"key": "create_time", "type": ft.DATETIME, "name": "createTime", "null": True},
+    {"key": "ending", "type": ft.STR, "name": "ending", "null": True}
 ]
