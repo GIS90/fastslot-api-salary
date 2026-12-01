@@ -69,22 +69,22 @@ class XtbUserCurd(BaseCurd):
         except Exception as e:
             raise SQLDBHandleException(f"[{self.__class__.__name__}*查询One]{e}")
 
-    async def get_by_id(self, db: AsyncSession, _id: int):
+    async def get_by_id(self, db: AsyncSession, _id: int) -> XtbUserModel | None:
         return await self._get_model_by_field(db, XtbUserModel.id, _id)
 
-    async def get_by_rtx_id(self, db: AsyncSession, rtx_id: str):
+    async def get_by_rtx_id(self, db: AsyncSession, rtx_id: str) -> XtbUserModel | None:
         return await self._get_model_by_field(db, XtbUserModel.rtx_id, rtx_id)
 
-    async def get_by_md5(self, db: AsyncSession, md5: str):
+    async def get_by_md5(self, db: AsyncSession, md5: str) -> XtbUserModel | None:
         return await self._get_model_by_field(db, XtbUserModel.md5, md5)
 
-    async def get_by_name(self, db: AsyncSession, name: str):
+    async def get_by_name(self, db: AsyncSession, name: str) -> XtbUserModel | None:
         return await self._get_model_by_field(db, XtbUserModel.name, name)
 
-    async def get_by_email(self, db: AsyncSession, email: str):
+    async def get_by_email(self, db: AsyncSession, email: str) -> XtbUserModel | None:
         return await self._get_model_by_field(db, XtbUserModel.email, email)
 
-    async def get_by_phone(self, db: AsyncSession, phone: str):
+    async def get_by_phone(self, db: AsyncSession, phone: str) -> XtbUserModel | None:
         return await self._get_model_by_field(db, XtbUserModel.phone, phone)
 
     @classmethod

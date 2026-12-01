@@ -80,13 +80,13 @@ class XtbUserAvatarCurd(BaseCurd):
         except Exception as e:
             raise SQLDBHandleException(f"[{self.__class__.__name__}*查询One]{e}")
 
-    async def get_by_id(self, db: AsyncSession, _id: int):
+    async def get_by_id(self, db: AsyncSession, _id: int) -> XtbUserAvatarModel | None:
         return await self._get_model_by_field(db, XtbUserAvatarModel.id, _id)
 
-    async def get_by_md5(self, db: AsyncSession, md5: str):
+    async def get_by_md5(self, db: AsyncSession, md5: str) -> XtbUserAvatarModel | None:
         return await self._get_model_by_field(db, XtbUserAvatarModel.md5, md5)
 
-    async def get_by_name(self, db: AsyncSession, name: str):
+    async def get_by_name(self, db: AsyncSession, name: str) -> XtbUserAvatarModel | None:
         return await self._get_model_by_field(db, XtbUserAvatarModel.name, name)
 
     @classmethod

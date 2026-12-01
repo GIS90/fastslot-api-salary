@@ -76,10 +76,10 @@ class SetterProfileService:
             secret_key=store_yun_secret
         )
 
-    def __str__(self):
+    def __str__(self) -> str:
         return "SetterProfileService class."
 
-    def __repr__(self):
+    def __repr__(self) -> str:
         return self.__str__()
 
     async def __valid_model_by_rtx(
@@ -112,7 +112,7 @@ class SetterProfileService:
         )
         if not __flag: return data
 
-        user = {
+        user: Dict[str, Any] = {
             "userId": getattr(data, "rtx_id"),
             "userName": getattr(data, "name"),
             "sex": getattr(data, "sex") or "NO",
@@ -120,7 +120,7 @@ class SetterProfileService:
             "phone": getattr(data, "phone"),
             "introduction": getattr(data, "introduction"),
         }
-        data = {
+        data: Dict = {
             "user": user,
             "sexEnum": await self.csb_enum_v_service.dict_value_by_name_money(
                 name=CsbEnumKEY.SEX_TYPE.value, response_="option", filter_lock=True, key_trans_int=False)
@@ -158,8 +158,8 @@ class SetterProfileService:
             return FailureStatus(
                 code=status_code.CODE_205_USER_OLD_PASSWORD_ERROR.value)
         # 新密码与确认密码不匹配
-        newPassword = model.get("newPassword")
-        confirmPassword = model.get("confirmNewPassword")
+        newPassword: str | None = model.get("newPassword")
+        confirmPassword: str | None = model.get("confirmNewPassword")
         if newPassword != confirmPassword:
             return FailureStatus(
                 code=status_code.CODE_206_USER_NEW_PASSWORD_NOT_MATCH.value)
@@ -173,23 +173,26 @@ class SetterProfileService:
         return await self.system_ops_log_service.pagination(rtx_id=rtx_id, params=params, _all=False)
 
     async def __valid_avatar_by_md5(self, md5: str) -> Tuple[bool, Any]:
-        avatar = await self.xtb_user_avatar_curd.get_by_md5(db=self.db, md5=md5)
-        if not avatar:
-            return False, FailureStatus(code=status_code.CODE_501_DATA_NOT_EXIST, message="头像不存在或已删除")
+        avatar: XtbUserAvatarModel | None = await self.xtb_user_avatar_curd.get_by_md5(db=self.db, md5=md5)
+        if not avatar or getattr(avatar, "status", None):
+            return False, FailureStatus(code=status_code.CODE_501_DATA_NOT_EXIST, message="图片不存在或已删除")
         if getattr(avatar, "lock", False):
-            return False, FailureStatus(code=status_code.CODE_511_DATA_LOCKED_NOT_EDIT, message="头像已禁用，无法使用")
+            return False, FailureStatus(code=status_code.CODE_511_DATA_LOCKED_NOT_EDIT, message="图片已禁用，无法使用")
         return True, avatar
 
     async def profile_avatar_market(
-            self, rtx_id: str, params: Dict, type_: str = None, favorite_status: int = None,
-            sort_: str = None, content: str = None
+            self, rtx_id: str, 
+            params: Dict, 
+            type_: str = None, 
+            favorite_status: int = None,
+            sort_: str = None
     ) -> Status:
         __flag, data = await self.__valid_model_by_rtx(
             rtx_id=rtx_id, status_check=True, response_type="model", admin_check=False
         )
         if not __flag: return data
 
-        models = await self.xtb_user_avatar_favorite_curd.market_pagination(
+        models: List = await self.xtb_user_avatar_favorite_curd.market_pagination(
             db=self.db,
             rtx_id=rtx_id,
             offset=params.get("offset"),
@@ -197,46 +200,51 @@ class SetterProfileService:
             type_=type_,
             favorite_status=favorite_status,
             sort_=sort_,
-            content=content,
+            content=params.get("content"),
         )
-        avatar_list = []
+        avatar_list: List[Dict] = []
         for row in models:
             item = dict(row)
             item["favorite"] = bool(item.get("favorite"))
             item["favoriteCount"] = item.pop("favorite_count", 0) or 0
             avatar_list.append(item)
 
-        result = {
+        result: Dict = {
             "list": avatar_list,
             "page": params.get("page"),
             "pageSize": params.get("limit"),
             "total": await self.xtb_user_avatar_favorite_curd.market_count(
-                db=self.db, rtx_id=rtx_id, type_=type_, favorite_status=favorite_status, content=content
+                db=self.db, rtx_id=rtx_id, type_=type_, favorite_status=favorite_status, content=params.get("content")
             ),
         }
         return SuccessStatus(data=result)
 
     async def profile_avatar_favorite(self, rtx_id: str, model: Dict) -> Status:
+        # 验证用户是否存在
         __flag, user = await self.__valid_model_by_rtx(
             rtx_id=rtx_id, status_check=True, response_type="model", admin_check=False
         )
         if not __flag: return user
+        # 验证头像是否存在
         __flag, avatar = await self.__valid_avatar_by_md5(md5=model.get("md5"))
         if not __flag: return avatar
 
-        value = model.get("value")
-        favorite = await self.xtb_user_avatar_favorite_curd.get_by_user_avatar(
+        value: bool = model.get("value")    # 收藏状态
+        # 收藏记录
+        favorite: XtbUserAvatarFavoriteModel | None = await self.xtb_user_avatar_favorite_curd.get_by_user_avatar(
             db=self.db, rtx_id=rtx_id, avatar_md5=avatar.md5
         )
-        result = {"md5": avatar.md5, "favorite": value, "favoriteCount": avatar.favorite or 0}
+        result: Dict = {"md5": avatar.md5, "favorite": value, "favoriteCount": avatar.favorite or 0}
 
         __now: str = get_now()
+        # 不存在收藏记录进行新增
         if not favorite:
+            # 取消收藏
             if not value:
                 return SuccessStatus(data=result)
-            favorite = await self.xtb_user_avatar_favorite_curd.new_model()
+            # 新增收藏
+            favorite: XtbUserAvatarFavoriteModel = await self.xtb_user_avatar_favorite_curd.new_model()
             favorite.md5 = generator_md5(v=f"{rtx_id}-{avatar.md5}-{__now}")
-            favorite.rtx_id = rtx_id
             favorite.avatar_md5 = avatar.md5
             favorite.create_rtx = rtx_id
             favorite.create_time = __now
@@ -244,50 +252,49 @@ class SetterProfileService:
             await self.xtb_user_avatar_favorite_curd.add(db=self.db, model=favorite)
             # 同步头像表收藏次数
             avatar.favorite = (avatar.favorite or 0) + 1
-            avatar.update_rtx = rtx_id
-            avatar.update_time = __now
             await self.xtb_user_avatar_curd.update(db=self.db, model=avatar)
             result["favoriteCount"] = avatar.favorite
+            await self.db.commit()
             return SuccessStatus(data=result)
 
-        target_status = not value
-        if favorite.status != target_status:
-            favorite.status = target_status
+        _target_status: bool = not value
+        # 收藏状态不一致，进行更新
+        if favorite.status != _target_status:
+            favorite.status = _target_status
             favorite.update_rtx = rtx_id
             favorite.update_time = __now
-            favorite.delete_rtx = None if value else rtx_id
-            favorite.delete_time = None if value else __now
+            if not value:
+                favorite.delete_rtx = rtx_id
+                favorite.delete_time = __now
             await self.xtb_user_avatar_favorite_curd.update(db=self.db, model=favorite)
             # 同步头像表收藏次数（收藏+1，取消收藏-1，最小为0）
             avatar.favorite = max(0, (avatar.favorite or 0) + (1 if value else -1))
-            avatar.update_rtx = rtx_id
-            avatar.update_time = __now
             await self.xtb_user_avatar_curd.update(db=self.db, model=avatar)
             result["favoriteCount"] = avatar.favorite
-        await self.db.commit()
+            await self.db.commit()
         return SuccessStatus(data=result)
 
     async def profile_avatar_set(self, rtx_id: str, md5: str) -> Status:
+        # 验证用户
         __flag, user = await self.__valid_model_by_rtx(
             rtx_id=rtx_id, status_check=True, response_type="model", admin_check=False
         )
         if not __flag: return user
+        # 验证图片
         __flag, avatar = await self.__valid_avatar_by_md5(md5=md5)
         if not __flag: return avatar
 
         if user.avatar != avatar.url:
-            _now = get_now()
+            _now: str = get_now()
             # 用户表
             user.avatar = avatar.url
             user.update_rtx = rtx_id
             user.update_time = _now
-            # 头像表
-            avatar.count = (avatar.count or 0) + 1
-            avatar.update_rtx = rtx_id
-            avatar.update_time = _now
             await self.xtb_user_curd.update(db=self.db, model=user)
+            # 头像表[次数+1]
+            avatar.count = getattr(avatar, "count", 0) + 1
             await self.xtb_user_avatar_curd.update(db=self.db, model=avatar)
-        await self.db.commit()
+            await self.db.commit()
         return SuccessStatus(data={"url": avatar.url, "count": avatar.count})
 
     async def profile_avatar(self, rtx_id: str, image_file: UploadFile) -> Status:
@@ -307,7 +314,7 @@ class SetterProfileService:
         if local_res.get('code') != 100:
             return FailureStatus(
                 code=status_code.CODE_456_REQUEST_FILE_LOCAL_STORE_FAILURE.value,
-                message=local_res.get('message') or '服务器本地存储失败')
+                message=local_res.get('message') or '服务器图片本地存储失败，请联系平台管理员')
         local_image_file = local_res.get('data').get('file')
         # ============= 4、cloud store =============
         cloud_image_name = '%s/%s' % (get_now(format_="%Y%m%d"), local_res.get('data').get('name'))
@@ -315,7 +322,7 @@ class SetterProfileService:
         if cloud_res.get('code') != 100:
             return FailureStatus(
                 code=status_code.CODE_457_REQUEST_FILE_YUN_STORE_FAILURE.value,
-                message=local_res.get('message') or '服务器云存储失败')
+                message=local_res.get('message') or '服务器云存储失，请联系平台管理员')
         # ============= 5、data update =============
         new_image_url = cloud_res.get('data').get('url')
         setattr(data, "avatar", new_image_url)

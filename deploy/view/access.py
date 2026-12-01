@@ -88,13 +88,13 @@ async def login(
 
     # 用户信息核对
     # - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-    username: str = username.strip()     # 去空格
+    username: str = username.strip()     # 用户名去空格
     model: Dict = await user_service.login_by_rtx_id(rtx_id=username)
-    # >>> 用户不存在
+    # >>> 不存在
     if not model:
         return FailureStatus(
             code=Status_code.CODE_202_LOGIN_USER_NO_REGISTER.value)
-    # >>> 用户注销状态
+    # >>> 注销状态
     if model.get('status'):
         return FailureStatus(
             code=Status_code.CODE_203_LOGIN_USER_OFF.value)
@@ -128,7 +128,7 @@ async def login(
             code=Status_code.CODE_254_TOKEN_GENERATE_FAILURE.value)
     # = = = = = = = = = = = = == = = = end token = = = = = == = = = = = = = = = =
 
-    data = {
+    data: Dict[str, Any] = {
             "token": token,
             "userInfo": {
                 "rtxId": model.get("rtxId"),

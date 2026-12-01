@@ -1,5 +1,37 @@
 # -*- coding: utf-8 -*-
-"""用户头像收藏及头像超市数据操作。"""
+
+"""
+------------------------------------------------
+
+describe: 
+    curd of table xtb_user_avatar_favorite
+    用户头像收藏及头像超市数据操作
+
+base_info:
+    __author__ = PyGo
+    __time__ = 2026/11/06 10:00
+    __version__ = v.1.0.0
+    __mail__ = gaoming971366@163.com
+    __blog__ = www.pygo.space
+    __project__ = fastslot-api-salary
+    __file_name__ = xtb_user_avatar.py
+
+usage:
+    
+design:
+
+reference urls:
+
+python version:
+    python3
+
+
+Enjoy the good life every day！！!
+Life is short, I use python.
+
+------------------------------------------------
+"""
+
 from typing import Optional, List
 
 from sqlalchemy import and_, desc, func, or_, select
@@ -77,11 +109,10 @@ class XtbUserAvatarFavoriteCurd:
             if type_:
                 stmt = stmt.where(XtbUserAvatarModel.type == type_)
             if content:
-                like_value = f"%{content}%"
                 stmt = stmt.where(or_(
-                    XtbUserAvatarModel.name.like(like_value),
-                    XtbUserAvatarModel.tag.like(like_value),
-                    XtbUserAvatarModel.summary.like(like_value),
+                    XtbUserAvatarModel.name.like(content),
+                    XtbUserAvatarModel.tag.like(content),
+                    XtbUserAvatarModel.summary.like(content),
                 ))
             if favorite_status == 1:
                 stmt = stmt.where(XtbUserAvatarFavoriteModel.id.is_not(None))
@@ -123,11 +154,10 @@ class XtbUserAvatarFavoriteCurd:
             if type_:
                 stmt = stmt.where(XtbUserAvatarModel.type == type_)
             if content:
-                like_value = f"%{content}%"
                 stmt = stmt.where(or_(
-                    XtbUserAvatarModel.name.like(like_value),
-                    XtbUserAvatarModel.tag.like(like_value),
-                    XtbUserAvatarModel.summary.like(like_value),
+                    XtbUserAvatarModel.name.like(content),
+                    XtbUserAvatarModel.tag.like(content),
+                    XtbUserAvatarModel.summary.like(content),
                 ))
             if favorite_status == 1:
                 stmt = stmt.where(XtbUserAvatarFavoriteModel.id.is_not(None))
