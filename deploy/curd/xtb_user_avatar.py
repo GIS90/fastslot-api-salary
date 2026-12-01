@@ -147,14 +147,14 @@ class XtbUserAvatarCurd(BaseCurd):
                 )
             if sort_ == "count":
                 stmt = stmt.order_by(
-                    desc(XtbUserAvatarModel.count), desc(XtbUserAvatarModel.create_time), desc(XtbUserAvatarModel.id)
+                    desc(XtbUserAvatarModel.count), desc(XtbUserAvatarModel.create_time)
                 )
             elif sort_ == "favorite":
                 stmt = stmt.order_by(
-                    desc(XtbUserAvatarModel.favorite), desc(XtbUserAvatarModel.create_time), desc(XtbUserAvatarModel.id)
+                    desc(XtbUserAvatarModel.favorite), desc(XtbUserAvatarModel.create_time)
                 )
             else:
-                stmt = stmt.order_by(desc(XtbUserAvatarModel.create_time), desc(XtbUserAvatarModel.id))
+                stmt = stmt.order_by(desc(XtbUserAvatarModel.create_time))
             stmt = stmt.offset(offset).limit(limit)
             result = await db.execute(stmt)
             return result.mappings().all()
@@ -179,7 +179,7 @@ class XtbUserAvatarCurd(BaseCurd):
             stmt = stmt.where(cls._not_deleted())
             if params.get("list"):
                 stmt = stmt.where(XtbUserAvatarModel.md5.in_(params.get("list")))
-            stmt = stmt.order_by(desc(XtbUserAvatarModel.create_time), desc(XtbUserAvatarModel.id))
+            stmt = stmt.order_by(desc(XtbUserAvatarModel.create_time))
             result = await db.execute(stmt)
             return result.mappings().all()
         except Exception as e:
