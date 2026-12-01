@@ -87,7 +87,7 @@ async def get_session():
             await session.commit()
         except SQLDBHandleException as db_exec:
             await session.rollback()
-            raise SQLDBHandleException(f"数据库操作异常[Depends]：{db_exec.__str__()}")
+            raise SQLDBHandleException(detail=f"数据库操作异常[Depends]：{db_exec.__str__()}")
         finally:
             await session.close()
 
@@ -112,7 +112,7 @@ async def get_session_context():
             await session.commit()
         except SQLDBHandleException as db_exec:
             await session.rollback()
-            raise SQLDBHandleException(f"数据库操作异常[Context]：{db_exec.__str__()}")
+            raise SQLDBHandleException(detail=f"数据库操作异常[Context]：{db_exec.__str__()}")
         finally:
             await session.close()
 

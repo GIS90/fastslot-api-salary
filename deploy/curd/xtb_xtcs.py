@@ -119,7 +119,7 @@ class XtbXtcsCurd(BaseCurd):
             result = await db.execute(stmt)
             return result.scalar_one_or_none()
         except Exception as e:
-            raise SQLDBHandleException(f"[{self.__class__.__name__}*查询One]{e}")
+            raise SQLDBHandleException(detail=f"[{self.__class__.__name__}*查询One]{e}")
 
     @classmethod
     async def count(cls, db: AsyncSession) -> int:

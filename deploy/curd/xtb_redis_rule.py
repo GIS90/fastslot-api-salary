@@ -73,12 +73,12 @@ class XtbRedisRuleCurd(BaseCurd):
             )
             return result.scalar_one_or_none()
         except Exception as e:
-            raise SQLDBHandleException(f"[{self.__class__.__name__}*查询One]{e}")
+            raise SQLDBHandleException(detail=f"[{self.__class__.__name__}*查询One]{e}")
 
-    async def get_by_md5(self, db: AsyncSession, md5: str):
+    async def get_by_md5(self, db: AsyncSession, md5: str) -> Optional[XtbRedisRuleModel]:
         return await self._get_model_by_field(db, XtbRedisRuleModel.md5, md5)
 
-    async def get_by_name(self, db: AsyncSession, name: str):
+    async def get_by_name(self, db: AsyncSession, name: str) -> Optional[XtbRedisRuleModel]:
         return await self._get_model_by_field(db, XtbRedisRuleModel.name, name)
 
     @classmethod
@@ -92,7 +92,7 @@ class XtbRedisRuleCurd(BaseCurd):
             result = await db.execute(stmt)
             return result.scalar()
         except Exception as e:
-            raise SQLDBHandleException(f"[{cls.__name__}*总数]{e}")
+            raise SQLDBHandleException(detail=f"[{cls.__name__}*总数]{e}")
 
     @classmethod
     def _apply_filter(cls, stmt, filter_: dict):
@@ -144,21 +144,21 @@ class XtbRedisRuleCurd(BaseCurd):
             result = await db.execute(stmt)
             return result.mappings().all()
         except Exception as e:
-            raise SQLDBHandleException(f"[{cls.__name__}*分页]{e}")
+            raise SQLDBHandleException(detail=f"[{cls.__name__}*分页]{e}")
 
     @classmethod
     async def add(cls, db: AsyncSession, model: XtbRedisRuleModel) -> None:
         try:
             db.add(model)
         except Exception as e:
-            raise SQLDBHandleException(f"[{cls.__name__}*新增]{e}")
+            raise SQLDBHandleException(detail=f"[{cls.__name__}*新增]{e}")
 
     @classmethod
     async def update(cls, db: AsyncSession, model: XtbRedisRuleModel) -> None:
         try:
             await db.merge(model)
         except Exception as e:
-            raise SQLDBHandleException(f"[{cls.__name__}*更新]{e}")
+            raise SQLDBHandleException(detail=f"[{cls.__name__}*更新]{e}")
 
     @classmethod
     async def download(
@@ -187,14 +187,14 @@ class XtbRedisRuleCurd(BaseCurd):
             result = await db.execute(stmt)
             return result.mappings().all()
         except Exception as e:
-            raise SQLDBHandleException(f"[{cls.__name__}*下载]{e}")
+            raise SQLDBHandleException(detail=f"[{cls.__name__}*下载]{e}")
 
     @classmethod
     async def delete(cls, db: AsyncSession, model: XtbRedisRuleModel) -> None:
         try:
             await db.delete(model)
         except Exception as e:
-            raise SQLDBHandleException(f"[{cls.__name__}*删除]{e}")
+            raise SQLDBHandleException(detail=f"[{cls.__name__}*删除]{e}")
 
     @classmethod
     async def get_models_by_md5_list(cls, db: AsyncSession, md5_list: List[str]):
@@ -206,7 +206,7 @@ class XtbRedisRuleCurd(BaseCurd):
             )
             return result.scalars().all()
         except Exception as e:
-            raise SQLDBHandleException(f"[{cls.__name__}*查询]{e}")
+            raise SQLDBHandleException(detail=f"[{cls.__name__}*查询]{e}")
 
     @classmethod
     async def batch_soft_delete_update(cls, db: AsyncSession, md5_list: List[str], rtx_id: str) -> None:
@@ -217,4 +217,4 @@ class XtbRedisRuleCurd(BaseCurd):
             ).values(status=True, delete_rtx=rtx_id, delete_time=get_now())
             await db.execute(stmt)
         except Exception as e:
-            raise SQLDBHandleException(f"[{cls.__name__}*批量删除]{e}")
+            raise SQLDBHandleException(detail=f"[{cls.__name__}*批量删除]{e}")

@@ -71,18 +71,18 @@ class XtbApiCurd(BaseCurd):
             )
             return result.scalar_one_or_none()
         except Exception as e:
-            raise SQLDBHandleException(f"[{self.__class__.__name__}*查询One]{e}")
+            raise SQLDBHandleException(detail=f"[{self.__class__.__name__}*查询One]{e}")
 
-    async def get_by_id(self, db: AsyncSession, _id: int):
+    async def get_by_id(self, db: AsyncSession, _id: int) -> Optional[XtbApiModel]:
         return await self._get_model_by_field(db, XtbApiModel.id, _id)
 
-    async def get_by_md5(self, db: AsyncSession, md5: str):
+    async def get_by_md5(self, db: AsyncSession, md5: str) -> Optional[XtbApiModel]:
         return await self._get_model_by_field(db, XtbApiModel.md5, md5)
 
-    async def get_by_endpoint(self, db: AsyncSession, endpoint: str):
+    async def get_by_endpoint(self, db: AsyncSession, endpoint: str) -> Optional[XtbApiModel]:
         return await self._get_model_by_field(db, XtbApiModel.endpoint, endpoint)
 
-    async def get_by_apiname(self, db: AsyncSession, apiname: str):
+    async def get_by_apiname(self, db: AsyncSession, apiname: str) -> Optional[XtbApiModel]:
         return await self._get_model_by_field(db, XtbApiModel.apiname, apiname)
 
     @classmethod
@@ -93,7 +93,7 @@ class XtbApiCurd(BaseCurd):
             )
             return result.scalar()
         except Exception as e:
-            raise SQLDBHandleException(f"[{cls.__name__}*总数]{e}")
+            raise SQLDBHandleException(detail=f"[{cls.__name__}*总数]{e}")
 
     @classmethod
     async def count_by_md5_list(
@@ -108,7 +108,7 @@ class XtbApiCurd(BaseCurd):
             )
             return result.scalar()
         except Exception as e:
-            raise SQLDBHandleException(f"[{cls.__name__}*查询总数]{e}")
+            raise SQLDBHandleException(detail=f"[{cls.__name__}*查询总数]{e}")
 
     @classmethod
     async def pagination(
@@ -131,7 +131,7 @@ class XtbApiCurd(BaseCurd):
             result = await db.execute(stmt)
             return result.scalars().all()
         except Exception as e:
-            raise SQLDBHandleException(f"[{cls.__name__}*查询All]{e}")
+            raise SQLDBHandleException(detail=f"[{cls.__name__}*查询All]{e}")
 
     @classmethod
     async def download(
@@ -145,7 +145,7 @@ class XtbApiCurd(BaseCurd):
             result = await db.execute(stmt)
             return result.scalars().all()
         except Exception as e:
-            raise SQLDBHandleException(f"[{cls.__name__}*下载]{e}")
+            raise SQLDBHandleException(detail=f"[{cls.__name__}*下载]{e}")
 
     @classmethod
     async def get_all(
@@ -161,7 +161,7 @@ class XtbApiCurd(BaseCurd):
             result = await db.execute(stmt)
             return result.scalars().all()
         except Exception as e:
-            raise SQLDBHandleException(f"[{cls.__name__}*查询All]{e}")
+            raise SQLDBHandleException(detail=f"[{cls.__name__}*查询All]{e}")
 
     @classmethod
     async def add(
@@ -170,7 +170,7 @@ class XtbApiCurd(BaseCurd):
         try:
             db.add(model)
         except Exception as e:
-            raise SQLDBHandleException(f"[{cls.__name__}*新增]{e}")
+            raise SQLDBHandleException(detail=f"[{cls.__name__}*新增]{e}")
 
     @classmethod
     async def update(
@@ -179,7 +179,7 @@ class XtbApiCurd(BaseCurd):
         try:
             await db.merge(model)
         except Exception as e:
-            raise SQLDBHandleException(f"[{cls.__name__}*更新]{e}")
+            raise SQLDBHandleException(detail=f"[{cls.__name__}*更新]{e}")
 
     @classmethod
     async def delete(
@@ -188,7 +188,7 @@ class XtbApiCurd(BaseCurd):
         try:
             await db.delete(model)
         except Exception as e:
-            raise SQLDBHandleException(f"[{cls.__name__}*删除]{e}")
+            raise SQLDBHandleException(detail=f"[{cls.__name__}*删除]{e}")
 
     @classmethod
     async def batch_delete(
@@ -198,7 +198,7 @@ class XtbApiCurd(BaseCurd):
             stmt = delete(XtbApiModel).where(XtbApiModel.md5.in_(md5_list))
             await db.execute(stmt)
         except Exception as e:
-            raise SQLDBHandleException(f"[{cls.__name__}*批量删除]{e}")
+            raise SQLDBHandleException(detail=f"[{cls.__name__}*批量删除]{e}")
 
     @classmethod
     async def batch_soft_delete_update(
@@ -212,4 +212,4 @@ class XtbApiCurd(BaseCurd):
             )
             await db.execute(stmt)
         except Exception as e:
-            raise SQLDBHandleException(f"[{cls.__name__}*批量更新]{e}")
+            raise SQLDBHandleException(detail=f"[{cls.__name__}*批量更新]{e}")

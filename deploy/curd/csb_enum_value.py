@@ -76,7 +76,7 @@ class CsbEnumValueCurd(BaseCurd):
             result = await db.execute(stmt)
             return result.scalar_one_or_none()
         except Exception as e:
-            raise SQLDBHandleException(f"[{self.__class__.__name__}*查询One]{e}")
+            raise SQLDBHandleException(detail=f"[{self.__class__.__name__}*查询One]{e}")
 
     async def get_by_id(self, db: AsyncSession, _id: int, filter_lock: bool = False) -> Optional[CsbEnumValueModel]:
         return await self._get_model_by_field(db, CsbEnumValueModel.id, _id, filter_lock)
@@ -93,7 +93,7 @@ class CsbEnumValueCurd(BaseCurd):
             result = await db.execute(stmt)
             return result.scalar_one_or_none()
         except Exception as e:
-            raise SQLDBHandleException(f"[{self.__class__.__name__}*查询One]{e}")
+            raise SQLDBHandleException(detail=f"[{self.__class__.__name__}*查询One]{e}")
 
     @classmethod
     async def get_list_by_name(
@@ -115,7 +115,7 @@ class CsbEnumValueCurd(BaseCurd):
             result = await db.execute(stmt)
             return result.scalars().all()
         except Exception as e:
-            raise SQLDBHandleException(f"[{cls.__name__}*查询Many]{e}")
+            raise SQLDBHandleException(detail=f"[{cls.__name__}*查询Many]{e}")
 
     @classmethod
     async def get_list_by_names(
@@ -137,7 +137,7 @@ class CsbEnumValueCurd(BaseCurd):
             result = await db.execute(stmt)
             return result.scalars().all()
         except Exception as e:
-            raise SQLDBHandleException(f"[{cls.__name__}*查询Many]{e}")
+            raise SQLDBHandleException(detail=f"[{cls.__name__}*查询Many]{e}")
 
     @classmethod
     async def count(cls, db: AsyncSession, name: str = None, filter_lock: bool = False) -> int:
@@ -150,7 +150,7 @@ class CsbEnumValueCurd(BaseCurd):
             result = await db.execute(stmt)
             return result.scalar()
         except Exception as e:
-            raise SQLDBHandleException(f"[{cls.__name__}*总数]{e}")
+            raise SQLDBHandleException(detail=f"[{cls.__name__}*总数]{e}")
 
     @classmethod
     async def pagination(
@@ -178,7 +178,7 @@ class CsbEnumValueCurd(BaseCurd):
             result = await db.execute(stmt)
             return result.scalars().all()
         except Exception as e:
-            raise SQLDBHandleException(f"[{cls.__name__}*查询All]{e}")
+            raise SQLDBHandleException(detail=f"[{cls.__name__}*查询All]{e}")
 
     @classmethod
     async def count_by_md5_list(cls, db: AsyncSession, md5_list: List[str]) -> int:
@@ -191,7 +191,7 @@ class CsbEnumValueCurd(BaseCurd):
             )
             return result.scalar()
         except Exception as e:
-            raise SQLDBHandleException(f"[{cls.__name__}*查询总数]{e}")
+            raise SQLDBHandleException(detail=f"[{cls.__name__}*查询总数]{e}")
 
     @classmethod
     async def download(
@@ -228,7 +228,7 @@ class CsbEnumValueCurd(BaseCurd):
             result = await db.execute(stmt)
             return result.mappings().all()  # 返回字典列表，方便通过字段名访问
         except Exception as e:
-            raise SQLDBHandleException(f"[{cls.__name__}*下载]{e}")
+            raise SQLDBHandleException(detail=f"[{cls.__name__}*下载]{e}")
 
     @classmethod
     async def add(
@@ -237,7 +237,7 @@ class CsbEnumValueCurd(BaseCurd):
         try:
             db.add(model)
         except Exception as e:
-            raise SQLDBHandleException(f"[{cls.__name__}*新增]{e}")
+            raise SQLDBHandleException(detail=f"[{cls.__name__}*新增]{e}")
 
     @classmethod
     async def update(
@@ -246,7 +246,7 @@ class CsbEnumValueCurd(BaseCurd):
         try:
             await db.merge(model)
         except Exception as e:
-            raise SQLDBHandleException(f"[{cls.__name__}*更新]{e}")
+            raise SQLDBHandleException(detail=f"[{cls.__name__}*更新]{e}")
 
     @classmethod
     async def delete(
@@ -255,7 +255,7 @@ class CsbEnumValueCurd(BaseCurd):
         try:
             await db.delete(model)
         except Exception as e:
-            raise SQLDBHandleException(f"[{cls.__name__}*删除]{e}")
+            raise SQLDBHandleException(detail=f"[{cls.__name__}*删除]{e}")
 
     @classmethod
     async def batch_delete(
@@ -265,7 +265,7 @@ class CsbEnumValueCurd(BaseCurd):
             stmt = delete(CsbEnumValueModel).where(CsbEnumValueModel.md5.in_(md5_list))
             await db.execute(stmt)
         except Exception as e:
-            raise SQLDBHandleException(f"[{cls.__name__}*批量删除]{e}")
+            raise SQLDBHandleException(detail=f"[{cls.__name__}*批量删除]{e}")
 
     @classmethod
     async def batch_soft_delete_update(
@@ -279,4 +279,4 @@ class CsbEnumValueCurd(BaseCurd):
             )
             await db.execute(stmt)
         except Exception as e:
-            raise SQLDBHandleException(f"[{cls.__name__}*批量更新]{e}")
+            raise SQLDBHandleException(detail=f"[{cls.__name__}*批量更新]{e}")

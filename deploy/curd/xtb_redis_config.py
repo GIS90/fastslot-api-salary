@@ -69,13 +69,13 @@ class XtbRedisConfigCurd(BaseCurd):
             )
             return result.scalar_one_or_none()
         except Exception as e:
-            raise SQLDBHandleException(f"[{self.__class__.__name__}*查询One]{e}")
+            raise SQLDBHandleException(detail=f"[{self.__class__.__name__}*查询One]{e}")
 
-    async def get_by_md5(self, db: AsyncSession, md5: str):
-        return await self._get_model_by_field(db, XtbRedisConfigModel.md5, md5)
+    async def get_by_md5(self, db: AsyncSession, md5: str) -> Optional[XtbRedisConfigModel]:
+        return await self._get_model_by_field(db=db, field=XtbRedisConfigModel.md5, value=md5)
 
-    async def get_by_name(self, db: AsyncSession, name: str):
-        return await self._get_model_by_field(db, XtbRedisConfigModel.name, name)
+    async def get_by_name(self, db: AsyncSession, name: str) -> Optional[XtbRedisConfigModel]:
+        return await self._get_model_by_field(db=db, field=XtbRedisConfigModel.name, value=name)
 
     @classmethod
     async def list_all(
@@ -88,26 +88,27 @@ class XtbRedisConfigCurd(BaseCurd):
                 stmt = stmt.where(or_(
                     XtbRedisConfigModel.name.like(keyword),
                     XtbRedisConfigModel.host.like(keyword),
+                    XtbRedisConfigModel.summaryost.like(keyword),
                 ))
             stmt = stmt.order_by(asc(XtbRedisConfigModel.id))
             result = await db.execute(stmt)
             return result.scalars().all()
         except Exception as e:
-            raise SQLDBHandleException(f"[{cls.__name__}*查询All]{e}")
+            raise SQLDBHandleException(detail=f"[{cls.__name__}*查询All]{e}")
 
     @classmethod
     async def add(cls, db: AsyncSession, model: XtbRedisConfigModel) -> None:
         try:
             db.add(model)
         except Exception as e:
-            raise SQLDBHandleException(f"[{cls.__name__}*新增]{e}")
+            raise SQLDBHandleException(detail=f"[{cls.__name__}*新增]{e}")
 
     @classmethod
     async def update(cls, db: AsyncSession, model: XtbRedisConfigModel) -> None:
         try:
             await db.merge(model)
         except Exception as e:
-            raise SQLDBHandleException(f"[{cls.__name__}*更新]{e}")
+            raise SQLDBHandleException(detail=f"[{cls.__name__}*更新]{e}")
 
     @classmethod
     async def count(cls, db: AsyncSession, content: str = None, *args, **kwargs) -> int:
@@ -118,11 +119,12 @@ class XtbRedisConfigCurd(BaseCurd):
                 stmt = stmt.where(or_(
                     XtbRedisConfigModel.name.like(keyword),
                     XtbRedisConfigModel.host.like(keyword),
+                    XtbRedisConfigModel.summaryost.like(keyword),
                 ))
             result = await db.execute(stmt)
             return result.scalar()
         except Exception as e:
-            raise SQLDBHandleException(f"[{cls.__name__}*总数]{e}")
+            raise SQLDBHandleException(detail=f"[{cls.__name__}*总数]{e}")
 
     @classmethod
     async def pagination(
@@ -136,13 +138,14 @@ class XtbRedisConfigCurd(BaseCurd):
                 stmt = stmt.where(or_(
                     XtbRedisConfigModel.name.like(keyword),
                     XtbRedisConfigModel.host.like(keyword),
+                    XtbRedisConfigModel.summaryost.like(keyword),
                 ))
             stmt = stmt.order_by(asc(XtbRedisConfigModel.order_id), asc(XtbRedisConfigModel.id)) \
                 .offset(offset).limit(limit)
             result = await db.execute(stmt)
             return result.scalars().all()
         except Exception as e:
-            raise SQLDBHandleException(f"[{cls.__name__}*分页]{e}")
+            raise SQLDBHandleException(detail=f"[{cls.__name__}*分页]{e}")
 
     @classmethod
     async def download(
@@ -156,14 +159,14 @@ class XtbRedisConfigCurd(BaseCurd):
             result = await db.execute(stmt)
             return result.scalars().all()
         except Exception as e:
-            raise SQLDBHandleException(f"[{cls.__name__}*下载]{e}")
+            raise SQLDBHandleException(detail=f"[{cls.__name__}*下载]{e}")
 
     @classmethod
     async def delete(cls, db: AsyncSession, model: XtbRedisConfigModel) -> None:
         try:
             await db.delete(model)
         except Exception as e:
-            raise SQLDBHandleException(f"[{cls.__name__}*删除]{e}")
+            raise SQLDBHandleException(detail=f"[{cls.__name__}*删除]{e}")
 
     @classmethod
     async def batch_soft_delete_update(cls, db: AsyncSession, md5_list: List[str], rtx_id: str) -> None:
@@ -174,4 +177,4 @@ class XtbRedisConfigCurd(BaseCurd):
             ).values(status=True, delete_rtx=rtx_id, delete_time=get_now())
             await db.execute(stmt)
         except Exception as e:
-            raise SQLDBHandleException(f"[{cls.__name__}*批量删除]{e}")
+            raise SQLDBHandleException(detail=f"[{cls.__name__}*批量删除]{e}")

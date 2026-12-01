@@ -174,8 +174,8 @@ class SystemOpsRedisService:
         """
         不分页，直接获取全部数据
         """
-        models = await self.config_curd.list_all(db=self.db, content=content) or []
-        data = await many_model_converter_dict(
+        models: List[XtbRedisConfigModel] | None = await self.config_curd.list_all(db=self.db, content=content) or []
+        data: List = await many_model_converter_dict(
             models=models, fields=xtb_redis_config_detail_fields,
             default_value=TABLE_DEFAULT_NULL, auto_id=False,
         )

@@ -60,7 +60,7 @@ class SalaryDtalkRobotCurd(BaseCurd):
             result = await db.execute(stmt)
             return result.scalar_one_or_none()
         except Exception as e:
-            raise SQLDBHandleException(f"[{cls.__name__}*查询One]{e}")
+            raise SQLDBHandleException(detail=f"[{cls.__name__}*查询One]{e}")
 
     @classmethod
     async def get_by_key_secret(
@@ -78,7 +78,7 @@ class SalaryDtalkRobotCurd(BaseCurd):
             result = await db.execute(stmt)
             return result.scalar_one_or_none()
         except Exception as e:
-            raise SQLDBHandleException(f"[{cls.__name__}*查询One]{e}")
+            raise SQLDBHandleException(detail=f"[{cls.__name__}*查询One]{e}")
 
     @classmethod
     async def count(cls, db: AsyncSession, rtx_id: Optional[str] = None) -> int:
@@ -91,7 +91,7 @@ class SalaryDtalkRobotCurd(BaseCurd):
             result = await db.execute(stmt)
             return result.scalar()
         except Exception as e:
-            raise SQLDBHandleException(f"[{cls.__name__}*总数]{e}")
+            raise SQLDBHandleException(detail=f"[{cls.__name__}*总数]{e}")
 
     @classmethod
     async def pagination(
@@ -108,7 +108,7 @@ class SalaryDtalkRobotCurd(BaseCurd):
             result = await db.execute(stmt)
             return result.scalars().all()
         except Exception as e:
-            raise SQLDBHandleException(f"[{cls.__name__}*查询All]{e}")
+            raise SQLDBHandleException(detail=f"[{cls.__name__}*查询All]{e}")
 
     @classmethod
     async def download(
@@ -130,7 +130,7 @@ class SalaryDtalkRobotCurd(BaseCurd):
             result = await db.execute(stmt)
             return result.scalars().all()
         except Exception as e:
-            raise SQLDBHandleException(f"[{cls.__name__}*查询All]{e}")
+            raise SQLDBHandleException(detail=f"[{cls.__name__}*查询All]{e}")
 
     @classmethod
     async def clear_select(cls, db: AsyncSession) -> None:
@@ -140,28 +140,28 @@ class SalaryDtalkRobotCurd(BaseCurd):
             ).values(select=False)
             await db.execute(stmt)
         except Exception as e:
-            raise SQLDBHandleException(f"[{cls.__name__}*批量更新]{e}")
+            raise SQLDBHandleException(detail=f"[{cls.__name__}*批量更新]{e}")
 
     @classmethod
     async def add(cls, db: AsyncSession, model: SalaryDtalkRobotModel) -> None:
         try:
             db.add(model)
         except Exception as e:
-            raise SQLDBHandleException(f"[{cls.__name__}*新增]{e}")
+            raise SQLDBHandleException(detail=f"[{cls.__name__}*新增]{e}")
 
     @classmethod
     async def update(cls, db: AsyncSession, model: SalaryDtalkRobotModel) -> None:
         try:
             await db.merge(model)
         except Exception as e:
-            raise SQLDBHandleException(f"[{cls.__name__}*更新]{e}")
+            raise SQLDBHandleException(detail=f"[{cls.__name__}*更新]{e}")
 
     @classmethod
     async def delete(cls, db: AsyncSession, model: SalaryDtalkRobotModel) -> None:
         try:
             await db.delete(model)
         except Exception as e:
-            raise SQLDBHandleException(f"[{cls.__name__}*删除]{e}")
+            raise SQLDBHandleException(detail=f"[{cls.__name__}*删除]{e}")
 
     @classmethod
     async def batch_soft_delete(cls, db: AsyncSession, md5_list: List[str], rtx_id: str) -> None:
@@ -174,4 +174,4 @@ class SalaryDtalkRobotCurd(BaseCurd):
             ).values(status=True, delete_rtx=rtx_id, delete_time=func.now())
             await db.execute(stmt)
         except Exception as e:
-            raise SQLDBHandleException(f"[{cls.__name__}*批量更新]{e}")
+            raise SQLDBHandleException(detail=f"[{cls.__name__}*批量更新]{e}")

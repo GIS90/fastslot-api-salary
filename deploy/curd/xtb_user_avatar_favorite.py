@@ -70,7 +70,7 @@ class XtbUserAvatarFavoriteCurd:
             result = await db.execute(stmt)
             return result.scalar_one_or_none()
         except Exception as e:
-            raise SQLDBHandleException(f"[{self.__class__.__name__}*查询收藏]{e}")
+            raise SQLDBHandleException(detail=f"[{self.__class__.__name__}*查询收藏]{e}")
 
     @classmethod
     async def market_pagination(
@@ -128,7 +128,7 @@ class XtbUserAvatarFavoriteCurd:
             result = await db.execute(stmt)
             return result.mappings().all()
         except Exception as e:
-            raise SQLDBHandleException(f"[{cls.__name__}*头像超市列表]{e}")
+            raise SQLDBHandleException(detail=f"[{cls.__name__}*头像超市列表]{e}")
 
     @classmethod
     async def market_count(
@@ -166,18 +166,18 @@ class XtbUserAvatarFavoriteCurd:
             result = await db.execute(stmt)
             return result.scalar() or 0
         except Exception as e:
-            raise SQLDBHandleException(f"[{cls.__name__}*头像超市总数]{e}")
+            raise SQLDBHandleException(detail=f"[{cls.__name__}*头像超市总数]{e}")
 
     @classmethod
     async def add(cls, db: AsyncSession, model: XtbUserAvatarFavoriteModel) -> None:
         try:
             db.add(model)
         except Exception as e:
-            raise SQLDBHandleException(f"[{cls.__name__}*新增收藏]{e}")
+            raise SQLDBHandleException(detail=f"[{cls.__name__}*新增收藏]{e}")
 
     @classmethod
     async def update(cls, db: AsyncSession, model: XtbUserAvatarFavoriteModel) -> None:
         try:
             await db.merge(model)
         except Exception as e:
-            raise SQLDBHandleException(f"[{cls.__name__}*更新收藏]{e}")
+            raise SQLDBHandleException(detail=f"[{cls.__name__}*更新收藏]{e}")

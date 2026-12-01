@@ -72,15 +72,15 @@ class XtbRoleCurd(BaseCurd):
             )
             return result.scalar_one_or_none()
         except Exception as e:
-            raise SQLDBHandleException(f"[{self.__class__.__name__}*查询One]{e}")
+            raise SQLDBHandleException(detail=f"[{self.__class__.__name__}*查询One]{e}")
 
-    async def get_by_id(self, db: AsyncSession, _id: int):
+    async def get_by_id(self, db: AsyncSession, _id: int) -> Optional[XtbRoleModel]:
         return await self._get_model_by_field(db, XtbRoleModel.id, _id)
 
-    async def get_by_md5(self, db: AsyncSession, md5: str):
+    async def get_by_md5(self, db: AsyncSession, md5: str) -> Optional[XtbRoleModel]:
         return await self._get_model_by_field(db, XtbRoleModel.md5, md5)
 
-    async def get_by_engname(self, db: AsyncSession, engname: str):
+    async def get_by_engname(self, db: AsyncSession, engname: str) -> Optional[XtbRoleModel]:
         return await self._get_model_by_field(db, XtbRoleModel.engname, engname)
 
     async def get_by_key_not_md5(
@@ -97,7 +97,7 @@ class XtbRoleCurd(BaseCurd):
             result = await db.execute(stmt)
             return result.scalar_one_or_none()
         except Exception as e:
-            raise SQLDBHandleException(f"[{self.__class__.__name__}*查询One]{e}")
+            raise SQLDBHandleException(detail=f"[{self.__class__.__name__}*查询One]{e}")
 
     @classmethod
     async def count(cls, db: AsyncSession) -> int:
@@ -107,7 +107,7 @@ class XtbRoleCurd(BaseCurd):
             )
             return result.scalar()
         except Exception as e:
-            raise SQLDBHandleException(f"[{cls.__name__}*总数]{e}")
+            raise SQLDBHandleException(detail=f"[{cls.__name__}*总数]{e}")
 
     @classmethod
     async def pagination(
@@ -127,7 +127,7 @@ class XtbRoleCurd(BaseCurd):
             result = await db.execute(stmt)
             return result.scalars().all()
         except Exception as e:
-            raise SQLDBHandleException(f"[{cls.__name__}*查询All]{e}")
+            raise SQLDBHandleException(detail=f"[{cls.__name__}*查询All]{e}")
 
     @classmethod
     async def download(
@@ -141,7 +141,7 @@ class XtbRoleCurd(BaseCurd):
             result = await db.execute(stmt)
             return result.scalars().all()
         except Exception as e:
-            raise SQLDBHandleException(f"[{cls.__name__}*下载]{e}")
+            raise SQLDBHandleException(detail=f"[{cls.__name__}*下载]{e}")
 
     @classmethod
     async def get_all(
@@ -157,7 +157,7 @@ class XtbRoleCurd(BaseCurd):
             result = await db.execute(stmt)
             return result.scalars().all()
         except Exception as e:
-            raise SQLDBHandleException(f"[{cls.__name__}*查询All]{e}")
+            raise SQLDBHandleException(detail=f"[{cls.__name__}*查询All]{e}")
 
     @classmethod
     async def get_engname_by_md5_list(
@@ -171,7 +171,7 @@ class XtbRoleCurd(BaseCurd):
             result = await db.execute(stmt)
             return result.scalars().all()
         except Exception as e:
-            raise SQLDBHandleException(f"[{cls.__name__}*查询]{e}")
+            raise SQLDBHandleException(detail=f"[{cls.__name__}*查询]{e}")
 
     @classmethod
     async def get_model_by_engname_list(
@@ -185,7 +185,7 @@ class XtbRoleCurd(BaseCurd):
             result = await db.execute(stmt)
             return result.scalars().all()
         except Exception as e:
-            raise SQLDBHandleException(f"[{cls.__name__}*查询]{e}")
+            raise SQLDBHandleException(detail=f"[{cls.__name__}*查询]{e}")
 
     @classmethod
     async def add(
@@ -194,7 +194,7 @@ class XtbRoleCurd(BaseCurd):
         try:
             db.add(model)
         except Exception as e:
-            raise SQLDBHandleException(f"[{cls.__name__}*新增]{e}")
+            raise SQLDBHandleException(detail=f"[{cls.__name__}*新增]{e}")
 
     @classmethod
     async def update(
@@ -203,7 +203,7 @@ class XtbRoleCurd(BaseCurd):
         try:
             await db.merge(model)
         except Exception as e:
-            raise SQLDBHandleException(f"[{cls.__name__}*更新]{e}")
+            raise SQLDBHandleException(detail=f"[{cls.__name__}*更新]{e}")
 
     @classmethod
     async def delete(
@@ -212,7 +212,7 @@ class XtbRoleCurd(BaseCurd):
         try:
             await db.delete(model)
         except Exception as e:
-            raise SQLDBHandleException(f"[{cls.__name__}*删除]{e}")
+            raise SQLDBHandleException(detail=f"[{cls.__name__}*删除]{e}")
 
     @classmethod
     async def batch_delete(
@@ -222,7 +222,7 @@ class XtbRoleCurd(BaseCurd):
             stmt = delete(XtbRoleModel).where(XtbRoleModel.md5.in_(md5_list))
             await db.execute(stmt)
         except Exception as e:
-            raise SQLDBHandleException(f"[{cls.__name__}*批量删除]{e}")
+            raise SQLDBHandleException(detail=f"[{cls.__name__}*批量删除]{e}")
 
     @classmethod
     async def batch_soft_delete_update(
@@ -236,4 +236,4 @@ class XtbRoleCurd(BaseCurd):
             )
             await db.execute(stmt)
         except Exception as e:
-            raise SQLDBHandleException(f"[{cls.__name__}*批量更新]{e}")
+            raise SQLDBHandleException(detail=f"[{cls.__name__}*批量更新]{e}")
