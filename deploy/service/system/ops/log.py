@@ -65,10 +65,10 @@ class SystemOpsLogService:
         self.system_config_dict_service: SystemConfigDictService = SystemConfigDictService(db_connection=self.db)
         self.system_config_report_service: SystemConfigReportService = SystemConfigReportService(db_connection=self.db)
 
-    def __str__(self):
+    def __str__(self) -> str:
         return "SystemOpsLogService class."
 
-    def __repr__(self):
+    def __repr__(self) -> str:
         return self.__str__()
 
     async def __valid_model_by_md5(
