@@ -50,10 +50,10 @@ class ApiRequestService:
         self.db: AsyncSession = db_connection
         self.xtb_request_curd = XtbRequestCurd()
 
-    def __str__(self):
+    def __str__(self) -> str:
         return "ApiRequestService class."
 
-    def __repr__(self):
+    def __repr__(self) -> str:
         return self.__str__()
 
     async def add(self, rtx_id: str, request_body: Request, *args, **kwargs) -> None:

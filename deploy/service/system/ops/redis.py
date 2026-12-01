@@ -78,10 +78,10 @@ class SystemOpsRedisService:
         self.system_config_report_service: SystemConfigReportService = SystemConfigReportService(db_connection=db_connection)
         self.dict_service: SystemConfigDictService = SystemConfigDictService(db_connection=db_connection)
 
-    def __str__(self):
+    def __str__(self) -> str:
         return "SystemOpsRedisService class."
 
-    def __repr__(self):
+    def __repr__(self) -> str:
         return self.__str__()
 
     # ======================== 公共方法 ========================

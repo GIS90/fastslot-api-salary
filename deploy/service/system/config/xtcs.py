@@ -68,10 +68,10 @@ class SystemConfigXtcsService:
             XtbXtcsKEY.ADMIN_DATA_AUTHORITY.value
         ]
 
-    def __str__(self):
+    def __str__(self) -> str:
         return "SystemConfigXtcsService class."
 
-    def __repr__(self):
+    def __repr__(self) -> str:
         return self.__str__()
 
     async def __valid_model_by_md5_or_key(

@@ -77,10 +77,10 @@ class SystemConfigDictService:
         self.xtb_xtcs_curd: XtbXtcsCurd = XtbXtcsCurd()
         self.system_config_report_service: SystemConfigReportService = SystemConfigReportService(db_connection=db_connection)
 
-    def __str__(self):
+    def __str__(self) -> str:
         return "SystemConfigDictService class."
 
-    def __repr__(self):
+    def __repr__(self) -> str:
         return self.__str__()
 
     async def __dk_valid_model_by_md5_or_key(

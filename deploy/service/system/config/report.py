@@ -62,10 +62,10 @@ class SystemConfigReportService:
         self.xtb_xtbb_curd: XtbXtbbCurd = XtbXtbbCurd()
         self.xtb_xtbb_field_curd: XtbXtbbFieldCurd = XtbXtbbFieldCurd()
 
-    def __str__(self):
+    def __str__(self) -> str:
         return "SystemConfigReportService class."
 
-    def __repr__(self):
+    def __repr__(self) -> str:
         return self.__str__()
 
     # ======================== xtb_xtbb ========================

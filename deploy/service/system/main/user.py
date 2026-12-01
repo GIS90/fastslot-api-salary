@@ -93,10 +93,10 @@ class SystemMainUserService:
         self.upload_utils: uploadUtils = uploadUtils()
         self.excel_lib: ExcelLib = ExcelLib()
 
-    def __str__(self):
+    def __str__(self) -> str:
         return "SystemMainUserService class."
 
-    def __repr__(self):
+    def __repr__(self) -> str:
         return self.__str__()
 
     async def __valid_model_by_md5_or_rtx(

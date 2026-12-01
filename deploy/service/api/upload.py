@@ -70,10 +70,10 @@ class ApiUploadService:
             secret_key=store_yun_secret
         )
 
-    def __str__(self):
+    def __str__(self) -> str:
         return "ApiUploadService class."
 
-    def __repr__(self):
+    def __repr__(self) -> str:
         return self.__str__()
 
     async def upload(

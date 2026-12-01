@@ -102,10 +102,10 @@ class ApiDownloadService(object):
         self.salary_notify_qywx_service: SalaryNotifyQywxService = SalaryNotifyQywxService(db_connection=db_connection)
         self.salary_notify_email_service: SalaryNotifyEmailService = SalaryNotifyEmailService(db_connection=db_connection)
 
-    def __str__(self):
+    def __str__(self) -> str:
         return "ApiDownloadService class."
 
-    def __repr__(self):
+    def __repr__(self) -> str:
         return self.__str__()
 
     async def download_enum(self, rtx_id: Optional[str]) -> Status:

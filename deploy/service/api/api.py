@@ -51,10 +51,10 @@ class ApiOpenService:
         """
         super(ApiOpenService, self).__init__()
 
-    def __str__(self):
+    def __str__(self) -> str:
         return "ApiOpenService class."
 
-    def __repr__(self):
+    def __repr__(self) -> str:
         return self.__str__()
 
     async def m1_case(self) -> Status:

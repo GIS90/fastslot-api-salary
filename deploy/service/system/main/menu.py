@@ -59,10 +59,10 @@ class SystemMainMenuService:
         self.csb_ev_curd: CsbEnumValueCurd = CsbEnumValueCurd()
         self.system_config_dict_service: SystemConfigDictService = SystemConfigDictService(db_connection=db_connection)
 
-    def __str__(self):
+    def __str__(self) -> str:
         return "SystemMainMenuService class."
 
-    def __repr__(self):
+    def __repr__(self) -> str:
         return self.__str__()
 
     async def __valid_model_by_md5(

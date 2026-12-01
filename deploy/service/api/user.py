@@ -61,10 +61,10 @@ class ApiUserService:
         self.xtb_menu_curd: XtbMenuCurd = XtbMenuCurd()
         self.system_ops_task_service: SystemOpsTaskService = SystemOpsTaskService(db_connection=db_connection)
 
-    def __str__(self):
+    def __str__(self) -> str:
         return "ApiUserService class."
 
-    def __repr__(self):
+    def __repr__(self) -> str:
         return self.__str__()
 
     @staticmethod

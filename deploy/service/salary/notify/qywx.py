@@ -73,10 +73,10 @@ class SalaryNotifyQywxService:
         self.upload_utils: uploadUtils = uploadUtils()
         self.excel_lib: ExcelLib = ExcelLib()
 
-    def __str__(self):
+    def __str__(self) -> str:
         return "SalaryNotifyQywxService class."
 
-    def __repr__(self):
+    def __repr__(self) -> str:
         return self.__str__()
 
     # - - - - - - - - - - - - - - - - - - - - 内部方法 - - - - - - - - - - - - - - - - - - - -
