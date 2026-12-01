@@ -57,10 +57,10 @@ class SystemOpsDepartService:
         self.system_config_dict_service: SystemConfigDictService = SystemConfigDictService(db_connection=self.db)
         self.system_main_user_service: SystemMainUserService = SystemMainUserService(db_connection=self.db)
 
-    def __str__(self):
+    def __str__(self) -> str:
         return "SystemOpsDepartService class."
 
-    def __repr__(self):
+    def __repr__(self) -> str:
         return self.__str__()
 
     async def __valid_model_by_md5(

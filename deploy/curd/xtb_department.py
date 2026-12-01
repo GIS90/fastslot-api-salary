@@ -75,10 +75,10 @@ class XtbDepartmentCurd(BaseCurd):
         except Exception as e:
             raise SQLDBHandleException(f"[{self.__class__.__name__}*查询One]{e}")
 
-    async def get_by_id(self, db: AsyncSession, _id: int):
+    async def get_by_id(self, db: AsyncSession, _id: int) -> XtbDepartmentModel | None:
         return await self._get_model_by_field(db, XtbDepartmentModel.id, _id)
 
-    async def get_by_md5(self, db: AsyncSession, md5: str):
+    async def get_by_md5(self, db: AsyncSession, md5: str) -> XtbDepartmentModel | None:
         return await self._get_model_by_field(db, XtbDepartmentModel.md5, md5)
 
     @classmethod
