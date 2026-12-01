@@ -48,6 +48,7 @@ from deploy.config import (
 from deploy.delib.redis_lib import RedisClientLib
 from deploy.utils.enumeration import XtbXtcsKEY, XtbReportKey
 from deploy.utils.exception import ReportNotColumnException
+from deploy.utils.variable import XTCS_INT_LIST, XTCS_STR_LIST
 
 
 class SystemConfigXtcsService:
@@ -60,13 +61,6 @@ class SystemConfigXtcsService:
         self.xtb_xtcs_curd: XtbXtcsCurd = XtbXtcsCurd()
         self.redis_cli = RedisClientLib(host=redis_host, port=redis_port, db=redis_db, password=redis_password)
         self.system_config_report_service: SystemConfigReportService = SystemConfigReportService(db_connection=db_connection)
-
-        self.XTCS_INT_LIST = [
-            XtbXtcsKEY.REDIS_CACHE_EXPIRE.value
-        ]
-        self.XTCS_STR_LIST = [
-            XtbXtcsKEY.ADMIN_DATA_AUTHORITY.value
-        ]
 
     def __str__(self) -> str:
         return "SystemConfigXtcsService class."
@@ -151,7 +145,7 @@ class SystemConfigXtcsService:
         return SuccessStatus(data=data) if __flag else data
 
     async def __get_xtcs_redis_keys(self) -> List:
-        return [*self.XTCS_STR_LIST, *self.XTCS_INT_LIST]
+        return [*XTCS_STR_LIST, *XTCS_INT_LIST]
 
     async def status(self, rtx_id: str, params: Dict) -> Status:
         __flag, data = await self.__valid_model_by_md5_or_key(
@@ -172,7 +166,7 @@ class SystemConfigXtcsService:
         return SuccessStatus()
 
     async def __redis_key(self, key: str) -> str:
-        xtcs_response: str = "int" if key in self.XTCS_INT_LIST else "str"
+        xtcs_response: str = "int" if key in XTCS_INT_LIST else "str"
         return format_redis_key(
             key=key,
             type_="xtcs",

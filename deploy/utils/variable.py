@@ -29,12 +29,19 @@ Life is short, I use Python.
 ------------------------------------------------
 """
 from typing import List, Dict
-from deploy.utils.enumeration import XtbReportKey
+from deploy.utils.enumeration import XtbReportKey, XtbXtcsKEY
 
 
 # 不显示选择列的报表
 REPORT_NOT_SELECTION_LIST: List = [XtbReportKey.SystemMainMenu]
 
+
+XTCS_INT_LIST: list[str] = [
+    XtbXtcsKEY.REDIS_CACHE_EXPIRE.value
+]
+XTCS_STR_LIST: list[str] = [
+    XtbXtcsKEY.ADMIN_DATA_AUTHORITY.value
+]
 
 
 # 表格格式
