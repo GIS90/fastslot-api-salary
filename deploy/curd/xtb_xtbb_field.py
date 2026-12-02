@@ -32,9 +32,9 @@ Life is short, I use python.
 """
 from typing import Optional, List, Any, Dict
 from sqlalchemy.ext.asyncio import AsyncSession
-from sqlalchemy import select, update, delete, asc, desc, or_
+from sqlalchemy import select, update, delete, asc, desc, or_, func
+from sqlalchemy.sql import Select
 from sqlalchemy.orm.attributes import InstrumentedAttribute
-from sqlalchemy import func
 
 from deploy.curd.base_curd import BaseCurd
 from deploy.schema.dao.xtb_xtbb_field import XtbXtbbFieldModel
@@ -50,6 +50,26 @@ class XtbXtbbFieldCurd(BaseCurd):
     @staticmethod
     def _not_deleted():
         return XtbXtbbFieldModel.status != True
+
+    @classmethod
+    def _base_query(
+        cls,
+        content: Optional[str] = None,
+        xtbb: Optional[str] = None,
+    ) -> Select:
+        stmt = select(XtbXtbbFieldModel).where(cls._not_deleted())
+        if xtbb:
+            stmt = stmt.where(XtbXtbbFieldModel.xtbb == xtbb)
+        if content:
+            stmt = stmt.where(
+                or_(
+                    XtbXtbbFieldModel.field.like(content),
+                    XtbXtbbFieldModel.name_ch.like(content),
+                    XtbXtbbFieldModel.name_zh.like(content),
+                    XtbXtbbFieldModel.remark.like(content)
+                )
+            )
+        return stmt
 
     async def _get_model_by_field(
         self,
@@ -163,18 +183,7 @@ class XtbXtbbFieldCurd(BaseCurd):
         cls, db: AsyncSession, offset: int = 0, limit: int = 15, content: str = None, *args, **kwargs
     ) -> Optional[List]:
         try:
-            stmt = select(XtbXtbbFieldModel).where(cls._not_deleted())
-            if kwargs.get("xtbb"):
-                stmt = stmt.where(XtbXtbbFieldModel.xtbb == kwargs.get("xtbb"))
-            if content:
-                stmt = stmt.where(
-                    or_(
-                        XtbXtbbFieldModel.field.like(content),
-                        XtbXtbbFieldModel.name_ch.like(content),
-                        XtbXtbbFieldModel.name_zh.like(content),
-                        XtbXtbbFieldModel.remark.like(content)
-                    )
-                )
+            stmt = cls._base_query(content=content, xtbb=kwargs.get("xtbb"))
             stmt = stmt.order_by(asc(XtbXtbbFieldModel.order_id), asc(XtbXtbbFieldModel.create_time)).offset(offset).limit(limit)
             result = await db.execute(stmt)
             return result.scalars().all()
@@ -239,9 +248,7 @@ class XtbXtbbFieldCurd(BaseCurd):
     @classmethod
     async def download(cls, db: AsyncSession, params: dict) -> Optional[List]:
         try:
-            stmt = select(XtbXtbbFieldModel).where(cls._not_deleted())
-            if params.get("xtbb"):
-                stmt = stmt.where(XtbXtbbFieldModel.xtbb == params.get("xtbb"))
+            stmt = cls._base_query(xtbb=params.get("xtbb"))
             stmt = stmt.order_by(asc(XtbXtbbFieldModel.order_id), asc(XtbXtbbFieldModel.create_time))
             result = await db.execute(stmt)
             return result.scalars().all()

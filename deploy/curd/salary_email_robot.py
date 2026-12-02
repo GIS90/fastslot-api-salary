@@ -33,6 +33,7 @@ Life is short, I use python.
 from typing import Optional, List, Dict
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy import select, update, delete, asc, and_, func
+from sqlalchemy.sql import Select
 
 from deploy.curd.base_curd import BaseCurd
 from deploy.schema.dao.salary_email import SalaryEmailRobotModel
@@ -48,6 +49,19 @@ class SalaryEmailRobotCurd(BaseCurd):
     @staticmethod
     def _not_deleted():
         return SalaryEmailRobotModel.status != True
+
+    @classmethod
+    def _base_query(
+        cls,
+        rtx_id: Optional[str] = None,
+        md5_list: Optional[List] = None,
+    ) -> Select:
+        stmt = select(SalaryEmailRobotModel).where(cls._not_deleted())
+        if rtx_id:
+            stmt = stmt.where(SalaryEmailRobotModel.create_rtx == rtx_id)
+        if md5_list:
+            stmt = stmt.where(SalaryEmailRobotModel.md5.in_(md5_list))
+        return stmt
 
     @classmethod
     async def get_by_md5(
@@ -99,11 +113,7 @@ class SalaryEmailRobotCurd(BaseCurd):
             *args, rtx_id: Optional[str] = None, **kwargs
     ) -> Optional[List[SalaryEmailRobotModel]]:
         try:
-            stmt = select(SalaryEmailRobotModel).where(
-                cls._not_deleted()
-            )
-            if rtx_id:
-                stmt = stmt.where(SalaryEmailRobotModel.create_rtx == rtx_id)
+            stmt = cls._base_query(rtx_id=rtx_id)
             stmt = stmt.order_by(asc(SalaryEmailRobotModel.create_time)).offset(offset).limit(limit)
             result = await db.execute(stmt)
             return result.scalars().all()
@@ -121,11 +131,7 @@ class SalaryEmailRobotCurd(BaseCurd):
             cls, db: AsyncSession, rtx_id: Optional[str] = None
     ) -> Optional[List[SalaryEmailRobotModel]]:
         try:
-            stmt = select(SalaryEmailRobotModel).where(
-                cls._not_deleted()
-            )
-            if rtx_id:
-                stmt = stmt.where(SalaryEmailRobotModel.create_rtx == rtx_id)
+            stmt = cls._base_query(rtx_id=rtx_id)
             stmt = stmt.order_by(asc(SalaryEmailRobotModel.create_time))
             result = await db.execute(stmt)
             return result.scalars().all()

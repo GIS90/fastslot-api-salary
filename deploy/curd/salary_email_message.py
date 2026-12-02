@@ -33,6 +33,7 @@ Life is short, I use python.
 from typing import Optional, List, Dict
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy import select, update, delete, desc, and_, func
+from sqlalchemy.sql import Select
 
 from deploy.curd.base_curd import BaseCurd
 from deploy.schema.dao.salary_email import SalaryEmailMessageModel
@@ -48,6 +49,19 @@ class SalaryEmailMessageCurd(BaseCurd):
     @staticmethod
     def _not_deleted():
         return SalaryEmailMessageModel.status != True
+
+    @classmethod
+    def _base_query(
+        cls,
+        rtx_id: Optional[str] = None,
+        md5_list: Optional[List] = None,
+    ) -> Select:
+        stmt = select(SalaryEmailMessageModel).where(cls._not_deleted())
+        if rtx_id:
+            stmt = stmt.where(SalaryEmailMessageModel.create_rtx == rtx_id)
+        if md5_list:
+            stmt = stmt.where(SalaryEmailMessageModel.md5.in_(md5_list))
+        return stmt
 
     @classmethod
     async def get_by_md5(
@@ -81,11 +95,7 @@ class SalaryEmailMessageCurd(BaseCurd):
             rtx_id: Optional[str] = None, *args, **kwargs
     ) -> Optional[List[SalaryEmailMessageModel]]:
         try:
-            stmt = select(SalaryEmailMessageModel).where(
-                cls._not_deleted()
-            )
-            if rtx_id:
-                stmt = stmt.where(SalaryEmailMessageModel.create_rtx == rtx_id)
+            stmt = cls._base_query(rtx_id=rtx_id)
             stmt = stmt.order_by(desc(SalaryEmailMessageModel.create_time)).offset(offset).limit(limit)
             result = await db.execute(stmt)
             return result.scalars().all()
@@ -104,13 +114,7 @@ class SalaryEmailMessageCurd(BaseCurd):
             cls, db: AsyncSession, md5_list: Optional[List] = None, rtx_id: Optional[str] = None
     ) -> Optional[List[SalaryEmailMessageModel]]:
         try:
-            stmt = select(SalaryEmailMessageModel).where(
-                cls._not_deleted()
-            )
-            if rtx_id:
-                stmt = stmt.where(SalaryEmailMessageModel.create_rtx == rtx_id)
-            if md5_list:
-                stmt = stmt.where(SalaryEmailMessageModel.md5.in_(md5_list))
+            stmt = cls._base_query(rtx_id=rtx_id, md5_list=md5_list)
             stmt = stmt.order_by(desc(SalaryEmailMessageModel.create_time))
             result = await db.execute(stmt)
             return result.scalars().all()

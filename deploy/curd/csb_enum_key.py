@@ -32,9 +32,8 @@ Life is short, I use python.
 """
 from typing import Optional, List, Any, Dict
 from sqlalchemy.ext.asyncio import AsyncSession
-from sqlalchemy import select, update, delete, insert, asc, desc
+from sqlalchemy import select, update, delete, insert, asc, desc, func
 from sqlalchemy.orm.attributes import InstrumentedAttribute
-from sqlalchemy import func
 
 from deploy.curd.base_curd import BaseCurd
 from deploy.schema.dao.csb_enum_key import CsbEnumKeyModel
@@ -44,7 +43,7 @@ from deploy.utils.exception import SQLDBHandleException
 class CsbEnumKeyCurd(BaseCurd):
 
     @staticmethod
-    async def new_model():
+    async def new_model() -> CsbEnumKeyModel:
         return CsbEnumKeyModel()
 
     @staticmethod

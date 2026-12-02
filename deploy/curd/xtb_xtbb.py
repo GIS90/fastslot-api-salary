@@ -32,9 +32,9 @@ Life is short, I use python.
 """
 from typing import Optional, List, Any, Dict
 from sqlalchemy.ext.asyncio import AsyncSession
-from sqlalchemy import select, update, delete, insert, asc, desc, or_
+from sqlalchemy import select, update, delete, insert, asc, desc, or_, func
+from sqlalchemy.sql import Select
 from sqlalchemy.orm.attributes import InstrumentedAttribute
-from sqlalchemy import func
 
 from deploy.curd.base_curd import BaseCurd
 from deploy.schema.dao.xtb_xtbb import XtbXtbbModel
@@ -44,12 +44,31 @@ from deploy.utils.exception import SQLDBHandleException
 class XtbXtbbCurd(BaseCurd):
 
     @staticmethod
-    async def new_model():
+    async def new_model() -> XtbXtbbModel:
         return XtbXtbbModel()
 
     @staticmethod
     def _not_deleted():
         return XtbXtbbModel.status != True
+
+    @classmethod
+    def _base_query(
+        cls,
+        content: Optional[str] = None,
+        md5_list: Optional[List[str]] = None,
+    ) -> Select:
+        stmt = select(XtbXtbbModel).where(cls._not_deleted())
+        if content:
+            stmt = stmt.where(
+                or_(
+                    XtbXtbbModel.name.like(content),
+                    XtbXtbbModel.table.like(content),
+                    XtbXtbbModel.remark.like(content)
+                )
+            )
+        if md5_list:
+            stmt = stmt.where(XtbXtbbModel.md5.in_(md5_list))
+        return stmt
 
     async def _get_model_by_field(
         self,
@@ -142,15 +161,7 @@ class XtbXtbbCurd(BaseCurd):
         cls, db: AsyncSession, offset: int = 0, limit: int = 15, content: str = None, *args, **kwargs
     ) -> Optional[List]:
         try:
-            stmt = select(XtbXtbbModel).where(cls._not_deleted())
-            if content:
-                stmt = stmt.where(
-                    or_(
-                        XtbXtbbModel.name.like(content),
-                        XtbXtbbModel.table.like(content),
-                        XtbXtbbModel.remark.like(content)
-                    )
-                )
+            stmt = cls._base_query(content=content)
             stmt = stmt.order_by(asc(XtbXtbbModel.order_id), asc(XtbXtbbModel.create_time)).offset(offset).limit(limit)
             result = await db.execute(stmt)
             return result.scalars().all()
@@ -162,9 +173,7 @@ class XtbXtbbCurd(BaseCurd):
             cls, db: AsyncSession, params: Dict, *args, **kwargs
     ) -> Optional[List]:
         try:
-            stmt = select(XtbXtbbModel).where(cls._not_deleted())
-            if params.get("list"):
-                stmt = stmt.where(XtbXtbbModel.md5.in_(params.get("list")))
+            stmt = cls._base_query(md5_list=params.get("list"))
             stmt = stmt.order_by(asc(XtbXtbbModel.order_id), asc(XtbXtbbModel.create_time))
             result = await db.execute(stmt)
             return result.scalars().all()

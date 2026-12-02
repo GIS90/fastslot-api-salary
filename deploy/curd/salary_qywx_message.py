@@ -21,6 +21,7 @@ python version:
 from typing import Optional, List, Dict
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy import select, update, and_, desc, func
+from sqlalchemy.sql import Select
 
 from deploy.curd.base_curd import BaseCurd
 from deploy.schema.dao.salary_qywx import SalaryQywxMessageModel
@@ -36,6 +37,19 @@ class SalaryQywxMessageCurd(BaseCurd):
     @staticmethod
     def _not_deleted():
         return SalaryQywxMessageModel.status != True
+
+    @classmethod
+    def _base_query(
+        cls,
+        rtx_id: Optional[str] = None,
+        md5_list: Optional[List] = None,
+    ) -> Select:
+        stmt = select(SalaryQywxMessageModel).where(cls._not_deleted())
+        if rtx_id:
+            stmt = stmt.where(SalaryQywxMessageModel.create_rtx == rtx_id)
+        if md5_list:
+            stmt = stmt.where(SalaryQywxMessageModel.md5.in_(md5_list))
+        return stmt
 
     @classmethod
     async def get_by_md5(
@@ -69,11 +83,7 @@ class SalaryQywxMessageCurd(BaseCurd):
             rtx_id: Optional[str] = None, *args, **kwargs
     ) -> Optional[List[SalaryQywxMessageModel]]:
         try:
-            stmt = select(SalaryQywxMessageModel).where(
-                cls._not_deleted()
-            )
-            if rtx_id:
-                stmt = stmt.where(SalaryQywxMessageModel.create_rtx == rtx_id)
+            stmt = cls._base_query(rtx_id=rtx_id)
             stmt = stmt.order_by(desc(SalaryQywxMessageModel.create_time)).offset(offset).limit(limit)
             result = await db.execute(stmt)
             return result.scalars().all()
@@ -92,13 +102,7 @@ class SalaryQywxMessageCurd(BaseCurd):
             cls, db: AsyncSession, md5_list: Optional[List] = None, rtx_id: Optional[str] = None
     ) -> Optional[List[SalaryQywxMessageModel]]:
         try:
-            stmt = select(SalaryQywxMessageModel).where(
-                cls._not_deleted()
-            )
-            if rtx_id:
-                stmt = stmt.where(SalaryQywxMessageModel.create_rtx == rtx_id)
-            if md5_list:
-                stmt = stmt.where(SalaryQywxMessageModel.md5.in_(md5_list))
+            stmt = cls._base_query(rtx_id=rtx_id, md5_list=md5_list)
             stmt = stmt.order_by(desc(SalaryQywxMessageModel.create_time))
             result = await db.execute(stmt)
             return result.scalars().all()

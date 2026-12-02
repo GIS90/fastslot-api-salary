@@ -33,6 +33,7 @@ Life is short, I use python.
 from typing import Optional, List, Dict
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy import select, update, delete, desc, and_, func
+from sqlalchemy.sql import Select
 
 from deploy.curd.base_curd import BaseCurd
 from deploy.schema.dao.salary_dtalk import SalaryDtalkMessageModel
@@ -48,6 +49,19 @@ class SalaryDtalkMessageCurd(BaseCurd):
     @staticmethod
     def _not_deleted():
         return SalaryDtalkMessageModel.status != True
+
+    @classmethod
+    def _base_query(
+        cls,
+        rtx_id: Optional[str] = None,
+        md5_list: Optional[List] = None,
+    ) -> Select:
+        stmt = select(SalaryDtalkMessageModel).where(cls._not_deleted())
+        if rtx_id:
+            stmt = stmt.where(SalaryDtalkMessageModel.create_rtx == rtx_id)
+        if md5_list:
+            stmt = stmt.where(SalaryDtalkMessageModel.md5.in_(md5_list))
+        return stmt
 
     @classmethod
     async def get_by_md5(
@@ -79,11 +93,7 @@ class SalaryDtalkMessageCurd(BaseCurd):
             rtx_id: Optional[str] = None, *args, **kwargs
     ) -> Optional[List[SalaryDtalkMessageModel]]:
         try:
-            stmt = select(SalaryDtalkMessageModel).where(
-                cls._not_deleted()
-            )
-            if rtx_id:
-                stmt = stmt.where(SalaryDtalkMessageModel.create_rtx == rtx_id)
+            stmt = cls._base_query(rtx_id=rtx_id)
             stmt = stmt.order_by(desc(SalaryDtalkMessageModel.create_time)).offset(offset).limit(limit)
             result = await db.execute(stmt)
             return result.scalars().all()
@@ -102,13 +112,7 @@ class SalaryDtalkMessageCurd(BaseCurd):
             cls, db: AsyncSession, md5_list: Optional[List] = None, rtx_id: Optional[str] = None
     ) -> Optional[List[SalaryDtalkMessageModel]]:
         try:
-            stmt = select(SalaryDtalkMessageModel).where(
-                cls._not_deleted()
-            )
-            if rtx_id:
-                stmt = stmt.where(SalaryDtalkMessageModel.create_rtx == rtx_id)
-            if md5_list:
-                stmt = stmt.where(SalaryDtalkMessageModel.md5.in_(md5_list))
+            stmt = cls._base_query(rtx_id=rtx_id, md5_list=md5_list)
             stmt = stmt.order_by(desc(SalaryDtalkMessageModel.create_time))
             result = await db.execute(stmt)
             return result.scalars().all()

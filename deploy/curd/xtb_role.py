@@ -32,9 +32,9 @@ Life is short, I use python.
 """
 from typing import Optional, List, Any, Dict
 from sqlalchemy.ext.asyncio import AsyncSession
-from sqlalchemy import select, update, delete, insert, desc, asc, or_
+from sqlalchemy import select, update, delete, insert, desc, asc, or_, func
+from sqlalchemy.sql import Select
 from sqlalchemy.orm.attributes import InstrumentedAttribute
-from sqlalchemy import func
 
 from deploy.curd.base_curd import BaseCurd
 from deploy.schema.dao.xtb_role import XtbRoleModel
@@ -50,6 +50,25 @@ class XtbRoleCurd(BaseCurd):
     @staticmethod
     def _not_deleted():
         return XtbRoleModel.status != True
+
+    @classmethod
+    def _base_query(
+        cls,
+        content: Optional[str] = None,
+        md5_list: Optional[List[str]] = None,
+    ) -> Select:
+        stmt = select(XtbRoleModel).where(cls._not_deleted())
+        if content:
+            stmt = stmt.where(
+                or_(
+                    XtbRoleModel.engname.like(content),
+                    XtbRoleModel.chnname.like(content),
+                    XtbRoleModel.introduction.like(content)
+                )
+            )
+        if md5_list:
+            stmt = stmt.where(XtbRoleModel.md5.in_(md5_list))
+        return stmt
 
     async def _get_model_by_field(
         self,
@@ -114,15 +133,7 @@ class XtbRoleCurd(BaseCurd):
         cls, db: AsyncSession, offset: int = 0, limit: int = 15, content: str = None, *args, **kwargs
     ) -> Optional[List]:
         try:
-            stmt = select(XtbRoleModel).where(cls._not_deleted())
-            if content:
-                stmt = stmt.where(
-                    or_(
-                        XtbRoleModel.engname.like(content),
-                        XtbRoleModel.chnname.like(content),
-                        XtbRoleModel.introduction.like(content)
-                    )
-                )
+            stmt = cls._base_query(content=content)
             stmt = stmt.order_by(asc(XtbRoleModel.order_id), asc(XtbRoleModel.id)).offset(offset).limit(limit)
             result = await db.execute(stmt)
             return result.scalars().all()
@@ -134,9 +145,7 @@ class XtbRoleCurd(BaseCurd):
             cls, db: AsyncSession, params: Dict, *args, **kwargs
     ) -> Optional[List]:
         try:
-            stmt = select(XtbRoleModel).where(cls._not_deleted())
-            if params.get("list"):
-                stmt = stmt.where(XtbRoleModel.md5.in_(params.get("list")))
+            stmt = cls._base_query(md5_list=params.get("list"))
             stmt = stmt.order_by(asc(XtbRoleModel.order_id), asc(XtbRoleModel.id))
             result = await db.execute(stmt)
             return result.scalars().all()

@@ -32,7 +32,8 @@ Life is short, I use python.
 """
 from typing import Optional, List, Any, Dict
 from sqlalchemy.ext.asyncio import AsyncSession
-from sqlalchemy import select, update, delete, insert, asc, desc, or_, and_, func
+from sqlalchemy import select, update, delete, asc, desc, or_, func
+from sqlalchemy.sql import Select
 from sqlalchemy.orm import aliased
 from sqlalchemy.orm.attributes import InstrumentedAttribute
 
@@ -56,6 +57,38 @@ class XtbXtcsCurd(BaseCurd):
     @staticmethod
     def _not_deleted():
         return XtbXtcsModel.status != True
+
+    @classmethod
+    def _base_query(
+        cls,
+        content: Optional[str] = None,
+        class_: Optional[str] = None,
+        md5_list: Optional[List[str]] = None,
+    ) -> Select:
+        stmt = select(
+            *XtbXtcsModel.__table__.columns,
+            EV1.value.label("type__text"),
+            EV2.value.label("class__text"),
+        ).outerjoin(
+            EV1, XtbXtcsModel.type == EV1.key
+        ).outerjoin(
+            EV2, XtbXtcsModel.class_ == EV2.key
+        ).where(
+            cls._not_deleted(),
+            EV1.name == CsbEnumKEY.XTCS_TYPE.value,
+            EV2.name == CsbEnumKEY.XTCS_CLASS.value,
+        )
+        if content:
+            stmt = stmt.where(or_(
+                XtbXtcsModel.key.like(content),
+                XtbXtcsModel.remark.like(content),
+                XtbXtcsModel.value.like(content),
+            ))
+        if class_:
+            stmt = stmt.where(XtbXtcsModel.class_ == class_)
+        if md5_list:
+            stmt = stmt.where(XtbXtcsModel.md5.in_(md5_list))
+        return stmt
 
     async def _get_model_by_field(
         self,
@@ -155,32 +188,7 @@ class XtbXtcsCurd(BaseCurd):
         class_: str | None = None, sort_: str | None = None, *args, **kwargs
     ) -> Optional[List]:
         try:
-            stmt = select(
-                *XtbXtcsModel.__table__.columns,
-                EV1.value.label("type__text"),
-                EV2.value.label("class__text")
-            ).outerjoin(
-                EV1,
-                XtbXtcsModel.type == EV1.key,
-            ).outerjoin(
-                EV2,
-                XtbXtcsModel.class_ == EV2.key,
-            ).where(
-                cls._not_deleted(),
-                EV1.name == CsbEnumKEY.XTCS_TYPE.value,
-                EV2.name == CsbEnumKEY.XTCS_CLASS.value
-            )
-
-            if content:
-                stmt = stmt.where(
-                    or_(
-                        XtbXtcsModel.key.like(content),
-                        XtbXtcsModel.remark.like(content),
-                        XtbXtcsModel.value.like(content)
-                    )
-                )
-            if class_:
-                stmt = stmt.where(XtbXtcsModel.class_ == class_)
+            stmt = cls._base_query(content=content, class_=class_)
             if sort_ == "createTime":
                 stmt = stmt.order_by(
                     desc(XtbXtcsModel.create_time), asc(XtbXtcsModel.order_id)
@@ -220,24 +228,7 @@ class XtbXtcsCurd(BaseCurd):
             cls, db: AsyncSession, params: Dict, *args, **kwargs
     ) -> Optional[List]:
         try:
-            stmt = select(
-                *XtbXtcsModel.__table__.columns,
-                EV1.value.label("type__text"),
-                EV2.value.label("class__text")
-            ).outerjoin(
-                EV1,
-                XtbXtcsModel.type == EV1.key,
-            ).outerjoin(
-                EV2,
-                XtbXtcsModel.class_ == EV2.key,
-            ).where(
-                cls._not_deleted(),
-                EV1.name == CsbEnumKEY.XTCS_TYPE.value,
-                EV2.name == CsbEnumKEY.XTCS_CLASS.value
-            )
-
-            if params.get("list"):
-                stmt = stmt.where(XtbXtcsModel.md5.in_(params.get("list")))
+            stmt = cls._base_query(md5_list=params.get("list"))
             stmt = stmt.order_by(asc(XtbXtcsModel.create_time))
             result = await db.execute(stmt)
             return result.scalars().all()

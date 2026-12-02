@@ -34,6 +34,7 @@ from typing import Optional, List, Any, Dict
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy import select, update, delete, desc, asc, or_, func, and_
 from sqlalchemy.orm.attributes import InstrumentedAttribute
+from sqlalchemy.sql import Select
 
 from deploy.curd.base_curd import BaseCurd
 from deploy.schema.dao.xtb_user_avatar import XtbUserAvatarModel
@@ -57,6 +58,42 @@ class XtbUserAvatarCurd(BaseCurd):
     @staticmethod
     def _not_deleted():
         return XtbUserAvatarModel.status != True
+
+    @classmethod
+    def _base_query(
+        cls,
+        type_: Optional[str] = None,
+        favorite_status: Optional[int] = None,
+        content: Optional[str] = None,
+        md5_list: Optional[List[str]] = None,
+    ) -> Select:
+        stmt = select(
+            *XtbUserAvatarModel.__table__.columns,
+            CsbEnumValueModel.value.label("type__text")
+        ).outerjoin(
+            CsbEnumValueModel,
+            and_(
+                XtbUserAvatarModel.type == CsbEnumValueModel.key,
+                CsbEnumValueModel.name == CsbEnumKEY.AVATAR_TYPE.value
+            )
+        ).where(cls._not_deleted())
+        if type_:
+            stmt = stmt.where(XtbUserAvatarModel.type == type_)
+        if favorite_status == 1:
+            stmt = stmt.where(XtbUserAvatarModel.favorite > 0)
+        elif favorite_status == 0:
+            stmt = stmt.where(or_(XtbUserAvatarModel.favorite.is_(None), XtbUserAvatarModel.favorite == 0))
+        if content:
+            stmt = stmt.where(
+                or_(
+                    XtbUserAvatarModel.name.like(content),
+                    XtbUserAvatarModel.tag.like(content),
+                    XtbUserAvatarModel.summary.like(content)
+                )
+            )
+        if md5_list:
+            stmt = stmt.where(XtbUserAvatarModel.md5.in_(md5_list))
+        return stmt
 
     async def _get_model_by_field(
         self,
@@ -120,31 +157,7 @@ class XtbUserAvatarCurd(BaseCurd):
         type_: str = None, favorite_status: int = None, sort_: str = None, *args, **kwargs
     ) -> Optional[List]:
         try:
-            stmt = select(
-                *XtbUserAvatarModel.__table__.columns,
-                CsbEnumValueModel.value.label("type__text")
-            ).outerjoin(
-                CsbEnumValueModel,
-                and_(
-                    XtbUserAvatarModel.type == CsbEnumValueModel.key,
-                    CsbEnumValueModel.name == CsbEnumKEY.AVATAR_TYPE.value
-                )
-            )
-            stmt = stmt.where(cls._not_deleted())
-            if type_:
-                stmt = stmt.where(XtbUserAvatarModel.type == type_)
-            if favorite_status == 1:
-                stmt = stmt.where(XtbUserAvatarModel.favorite > 0)
-            elif favorite_status == 0:
-                stmt = stmt.where(or_(XtbUserAvatarModel.favorite.is_(None), XtbUserAvatarModel.favorite == 0))
-            if content:
-                stmt = stmt.where(
-                    or_(
-                        XtbUserAvatarModel.name.like(content),
-                        XtbUserAvatarModel.tag.like(content),
-                        XtbUserAvatarModel.summary.like(content)
-                    )
-                )
+            stmt = cls._base_query(type_=type_, favorite_status=favorite_status, content=content)
             if sort_ == "count":
                 stmt = stmt.order_by(
                     desc(XtbUserAvatarModel.count), desc(XtbUserAvatarModel.create_time)
@@ -166,19 +179,7 @@ class XtbUserAvatarCurd(BaseCurd):
             cls, db: AsyncSession, params: Dict, *args, **kwargs
     ) -> Optional[List]:
         try:
-            stmt = select(
-               *XtbUserAvatarModel.__table__.columns,
-                CsbEnumValueModel.value.label("type__text")
-            ).outerjoin(
-                CsbEnumValueModel,
-                and_(
-                    XtbUserAvatarModel.type == CsbEnumValueModel.key,
-                    CsbEnumValueModel.name == CsbEnumKEY.AVATAR_TYPE.value
-                )
-            )
-            stmt = stmt.where(cls._not_deleted())
-            if params.get("list"):
-                stmt = stmt.where(XtbUserAvatarModel.md5.in_(params.get("list")))
+            stmt = cls._base_query(md5_list=params.get("list"))
             stmt = stmt.order_by(desc(XtbUserAvatarModel.create_time))
             result = await db.execute(stmt)
             return result.mappings().all()

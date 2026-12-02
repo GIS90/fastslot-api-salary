@@ -32,10 +32,10 @@ Life is short, I use python.
 """
 from typing import Optional, List, Any, Dict
 from sqlalchemy.ext.asyncio import AsyncSession
-from sqlalchemy import select, update, delete, insert, asc, desc
+from sqlalchemy import select, update, delete, insert, asc, desc, func
 from sqlalchemy.orm.attributes import InstrumentedAttribute
-from sqlalchemy import func
 from sqlalchemy.orm import aliased
+from sqlalchemy.sql import Select
 
 from deploy.curd.base_curd import BaseCurd
 from deploy.schema.dao.xtb_user_task import XtbUserTaskModel
@@ -52,12 +52,51 @@ EV2 = aliased(CsbEnumValueModel)
 class XtbUserTaskCurd(BaseCurd):
 
     @staticmethod
-    async def new_model():
+    async def new_model() -> XtbUserTaskModel:
         return XtbUserTaskModel()
 
     @staticmethod
     def _not_deleted():
         return XtbUserTaskModel.status != True
+
+    @classmethod
+    def _base_query(
+        cls,
+        rtx_id: Optional[str] = None,
+        filter_: Optional[Dict] = None,
+        md5_list: Optional[List[str]] = None,
+    ) -> Select:
+        filter_ = filter_ or {}
+        stmt = select(
+            *XtbUserTaskModel.__table__.columns,
+            EV1.value.label("data__text"),
+            EV2.value.label("task__text"),
+        ).outerjoin(
+            EV1,
+            XtbUserTaskModel.data == EV1.key,
+        ).outerjoin(
+            EV2,
+            XtbUserTaskModel.task == EV2.key,
+        ).where(
+            cls._not_deleted(),
+            EV1.name == CsbEnumKEY.DOWNLOAD_SELECT.value,
+            EV2.name == CsbEnumKEY.TASK_STATUS.value,
+        )
+        if rtx_id:
+            stmt = stmt.where(XtbUserTaskModel.create_rtx == rtx_id)
+        if filter_.get("data"):
+            stmt = stmt.where(XtbUserTaskModel.data.in_(filter_.get("data")))
+        if filter_.get("task"):
+            stmt = stmt.where(XtbUserTaskModel.task.in_(filter_.get("task")))
+        if filter_.get("user"):
+            stmt = stmt.where(XtbUserTaskModel.create_rtx.in_(filter_.get("user")))
+        if filter_.get("content"):
+            stmt = stmt.where(XtbUserTaskModel.name.like(filter_.get('content')))
+        if filter_.get("createTime"):
+            stmt = stmt.where(XtbUserTaskModel.create_time.between(filter_.get("createTime")[0], filter_.get("createTime")[1]))
+        if md5_list:
+            stmt = stmt.where(XtbUserTaskModel.md5.in_(md5_list))
+        return stmt
 
     async def _get_model_by_field(
         self,
@@ -128,33 +167,7 @@ class XtbUserTaskCurd(BaseCurd):
     ) -> Optional[List]:
         if filter_ is None: filter_ = {}
         try:
-            stmt = (select(
-                *XtbUserTaskModel.__table__.columns,
-                EV1.value.label("data__text"),
-                EV2.value.label("task__text"),
-            ).outerjoin(
-                EV1,
-                XtbUserTaskModel.data == EV1.key
-            ).outerjoin(
-                EV2,
-                XtbUserTaskModel.task == EV2.key
-            ).where(
-                cls._not_deleted(),
-                EV1.name == CsbEnumKEY.DOWNLOAD_SELECT.value,
-                EV2.name == CsbEnumKEY.TASK_STATUS.value
-            ))
-            if rtx_id:
-                stmt = stmt.where(XtbUserTaskModel.create_rtx == rtx_id)
-            if filter_.get("data"):
-                stmt = stmt.where(XtbUserTaskModel.data.in_(filter_.get("data")))
-            if filter_.get("task"):
-                stmt = stmt.where(XtbUserTaskModel.task.in_(filter_.get("task")))
-            if filter_.get("user"):
-                stmt = stmt.where(XtbUserTaskModel.create_rtx.in_(filter_.get("user")))
-            if filter_.get("content"):
-                stmt = stmt.where(XtbUserTaskModel.name.like(filter_.get('content')))
-            if filter_.get("createTime"):
-                stmt = stmt.where(XtbUserTaskModel.create_time.between(filter_.get("createTime")[0], filter_.get("createTime")[1]))
+            stmt = cls._base_query(rtx_id=rtx_id, filter_=filter_)
             stmt = stmt.order_by(desc(XtbUserTaskModel.create_time)).offset(offset).limit(limit)
             result = await db.execute(stmt)
             return result.mappings().all()
@@ -166,23 +179,7 @@ class XtbUserTaskCurd(BaseCurd):
             cls, db: AsyncSession, params: Dict, *args, **kwargs
     ) -> Optional[List]:
         try:
-            stmt = (select(
-                *XtbUserTaskModel.__table__.columns,
-                EV1.value.label("data__text"),
-                EV2.value.label("task__text"),
-            ).outerjoin(
-                EV1,
-                XtbUserTaskModel.data == EV1.key
-            ).outerjoin(
-                EV2,
-                XtbUserTaskModel.task == EV2.key
-            ).where(
-                cls._not_deleted(),
-                EV1.name == CsbEnumKEY.DOWNLOAD_SELECT.value,
-                EV2.name == CsbEnumKEY.TASK_STATUS.value
-            ))
-            if params.get("list"):
-                stmt = stmt.where(XtbUserTaskModel.md5.in_(params.get("list")))
+            stmt = cls._base_query(md5_list=params.get("list"))
             stmt = stmt.order_by(desc(XtbUserTaskModel.create_time))
             result = await db.execute(stmt)
             return result.mappings().all()

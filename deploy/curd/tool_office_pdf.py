@@ -32,10 +32,9 @@ Life is short, I use python.
 """
 from typing import Optional, List, Any, Dict
 from sqlalchemy.ext.asyncio import AsyncSession
-from sqlalchemy import select, update, delete, asc, desc, or_
+from sqlalchemy import select, update, delete, asc, desc, or_, func
 from sqlalchemy.sql import Select
 from sqlalchemy.orm.attributes import InstrumentedAttribute
-from sqlalchemy import func
 
 from deploy.curd.base_curd import BaseCurd
 from deploy.schema.dao.tool_office_pdf import ToolOfficePdfModel
@@ -45,7 +44,7 @@ from deploy.utils.exception import SQLDBHandleException
 class ToolOfficePdfCurd(BaseCurd):
 
     @staticmethod
-    async def new_model():
+    async def new_model() -> ToolOfficePdfModel:
         return ToolOfficePdfModel()
 
     @classmethod

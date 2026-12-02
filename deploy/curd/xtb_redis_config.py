@@ -30,6 +30,7 @@ Life is short, I use python.
 from typing import Optional, List, Any
 from sqlalchemy import select, update, desc, asc, or_, func
 from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.sql import Select
 from sqlalchemy.orm.attributes import InstrumentedAttribute
 
 from deploy.curd.base_curd import BaseCurd
@@ -50,6 +51,24 @@ class XtbRedisConfigCurd(BaseCurd):
     @staticmethod
     def _not_deleted():
         return XtbRedisConfigModel.status != True
+
+    @classmethod
+    def _base_query(
+        cls,
+        content: Optional[str] = None,
+        md5_list: Optional[List[str]] = None,
+    ) -> Select:
+        stmt = select(XtbRedisConfigModel).where(cls._not_deleted())
+        if content:
+            keyword = f"%{content}%"
+            stmt = stmt.where(or_(
+                XtbRedisConfigModel.name.like(keyword),
+                XtbRedisConfigModel.host.like(keyword),
+                XtbRedisConfigModel.summaryost.like(keyword),
+            ))
+        if md5_list:
+            stmt = stmt.where(XtbRedisConfigModel.md5.in_(md5_list))
+        return stmt
 
     async def _get_model_by_field(
             self,
@@ -132,14 +151,7 @@ class XtbRedisConfigCurd(BaseCurd):
             content: str = None, *args, **kwargs
     ) -> Optional[List]:
         try:
-            stmt = select(XtbRedisConfigModel).where(cls._not_deleted())
-            if content:
-                keyword = f"%{content}%"
-                stmt = stmt.where(or_(
-                    XtbRedisConfigModel.name.like(keyword),
-                    XtbRedisConfigModel.host.like(keyword),
-                    XtbRedisConfigModel.summaryost.like(keyword),
-                ))
+            stmt = cls._base_query(content=content)
             stmt = stmt.order_by(asc(XtbRedisConfigModel.order_id), asc(XtbRedisConfigModel.id)) \
                 .offset(offset).limit(limit)
             result = await db.execute(stmt)
@@ -152,9 +164,7 @@ class XtbRedisConfigCurd(BaseCurd):
             cls, db: AsyncSession, params: dict, *args, **kwargs
     ) -> Optional[List]:
         try:
-            stmt = select(XtbRedisConfigModel).where(cls._not_deleted())
-            if params.get("list"):
-                stmt = stmt.where(XtbRedisConfigModel.md5.in_(params.get("list")))
+            stmt = cls._base_query(md5_list=params.get("list"))
             stmt = stmt.order_by(asc(XtbRedisConfigModel.order_id), asc(XtbRedisConfigModel.id))
             result = await db.execute(stmt)
             return result.scalars().all()

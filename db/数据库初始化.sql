@@ -273,11 +273,11 @@ CREATE TABLE `xtb_xtcs`  (
 delete from xtb_xtcs;
 
 insert into xtb_xtcs(`key`, `md5`, `remark`, `value`, `type`, `class`, `create_rtx`, `lock`, `status`, `order_id`) VALUES
-('ADMIN-DATA-AUTHORITY', '6cfc35fda5cebaa3d39afa1a438a0e27', '管理员数据权限用户列表', 'a1,b2,c3', 'VALUE', 'DEFAULT', 'admin', False, False, 1),
-('REDIS-CACHE-EXPIRE', '4b8edc2094cb917ecb179453e9e472d7', 'Redis数据缓存时间，单位为秒，默认为4小时', '14400',  'VALUE', 'DEFAULT', 'admin', False, False, 2),
-('USER-DEFAULT-PASSWORD', '2560983a81db89c5f8ac7bc59ceec23e', '用户管理：默认密码', 'abcd1234@',  'VALUE',  'DEFAULT','admin', False, False, 3),
-('USER-DEFAULT-AVATAR', 'ef2cee999bde28a0f2b2485127d8a389', '用户管理：默认头像', 'http://2lstore.pygo.space/templates/default.png',  'FILE', 'DEFAULT', 'admin', False, False, 4),
-('USER-IMPORT-URL', '8c303643ae592c91ed5a7c45cd030fc1', '用户管理：上传默认模板URL地址', 'http://2lstore.pygo.space/templates/系统用户批量导入模板V1.0.xlsx',  'FILE', 'DEFAULT', 'admin', False, False, 5),
+('ADMIN-DATA-AUTHORITY', '6cfc35fda5cebaa3d39afa1a438a0e27', '管理员数据权限用户列表', 'a1,b2,c3', 'VALUE', 'SYSTEM', 'admin', False, False, 1),
+('REDIS-CACHE-EXPIRE', '4b8edc2094cb917ecb179453e9e472d7', 'Redis数据缓存时间，单位为秒，默认为4小时', '14400',  'VALUE', 'SYSTEM', 'admin', False, False, 2),
+('USER-DEFAULT-PASSWORD', '2560983a81db89c5f8ac7bc59ceec23e', '用户管理：默认密码', 'abcd1234@',  'VALUE',  'SYSTEM','admin', False, False, 3),
+('USER-DEFAULT-AVATAR', 'ef2cee999bde28a0f2b2485127d8a389', '用户管理：默认头像', 'http://2lstore.pygo.space/templates/default.png',  'FILE', 'SYSTEM', 'admin', False, False, 4),
+('USER-IMPORT-URL', '8c303643ae592c91ed5a7c45cd030fc1', '用户管理：上传默认模板URL地址', 'http://2lstore.pygo.space/templates/系统用户批量导入模板V1.0.xlsx',  'FILE', 'SYSTEM', 'admin', False, False, 5),
 ('UPLOAD-FILE-MAX', '19a7fd901645cd10a0de9b495d1f6088', '文件上传最大文件数量', '15', 'VALUE', 'DEFAULT', 'admin', False, False, 6),
 ('UPLOAD-AVATAR-SIZE-MAX', 'a1b2c3d4e5f6g7h8i9j0k1l2m3n4o5p6', '图片上传大小（单位：MB）', '5', 'VALUE', 'DEFAULT', 'admin', False, False, 7),
 ('UPLOAD-FILE-SIZE-MAX', 'f9e8d7c6b5a4s3d2f1g0h9j8k7l6m5n4', '文件上传大小（单位：MB）', '50', 'VALUE', 'DEFAULT', 'admin', False, False, 8),
@@ -293,14 +293,14 @@ insert into xtb_xtcs(`key`, `md5`, `remark`, `value`, `type`, `class`, `create_r
 ('HOME-TIP-NOON', 'a6856a3069a3fcb0201dd43a8cc382f0', '系统登录温馨提示：中午12点～下午14点', '忙碌了一上午，确实应该适当休息一下，记得按时吃午饭，补充能量才能更好地完成下午的工作！', 'VALUE', 'DEFAULT', 'admin', False, False, 18),
 ('HOME-TIP-AFTERNOON', 'a262837654996d535aa3f3790a6eba4f', '系统登录温馨提示：下午14点～下午18点', '下午是继续推进各项任务的好时间，保持专注和效率，希望您能够保持良好的状态，顺利完成每一天的目标！', 'VALUE', 'DEFAULT', 'admin', False, False, 19),
 ('HOME-TIP-NIGHT', '2cb3bb4adb5d010267204a7effd2c8da', '系统登录温馨提示：下午18点～凌晨6点', '一天的努力即将结束，回顾今天的成就，为明天做好准备。别忘了放松一下自己，享受美好的夜晚时光，睡觉要有好梦。', 'VALUE', 'DEFAULT', 'admin', False, False, 20),
-('AVATAR-ROW-COUNT', '8f14e45fceea167a5a36dedd4bea2543', '用户头像列表每页显示数量', '6', 'VALUE', 'DEFAULT', 'admin', False, False, 21),
-('SALARY-DTALK-FILE-URL', 'e10adc3949ba59abbe56e057f20f883e', '钉钉通知模板下载', 'http://2lstore.pygo.space/2templates/钉钉消息通知模板V1.0.xlsx', 'FILE', 'DEFAULT', 'admin', False, False, 22),
-('SALARY-QYWX-FILE-URL', '25f9e794323b453885f5181f1b624d0b', '企业微信通知模板下载', 'http://2lstore.pygo.space/templates/企业微信消息通知模板V1.0.xlsx', 'FILE', 'DEFAULT', 'admin', False, False, 23),
-('SALARY-EMAIL-FILE-URL', '7d0ac92c56361949d099dd9337c975e7', '邮箱通知模板下载', 'http://2lstore.pygo.space/templates/邮件消息通知模板V1.0.xlsx', 'FILE', 'DEFAULT', 'admin', False, False, 24),
-('SALARY-DTALK-ROBOT', '7df424f3c47c469c8bece5ccd7b89ed6', '钉钉机器人配置说明手册', 'https://open.dingtalk.com/document/dingstart/configure-the-robot-application', 'VALUE', 'DEFAULT', 'admin', False, False, 25),
-('SALARY-QYWX-ROBOT', '046eb386e00548e29bc67bc20702d520', '企业微信机器人配置说明手册', 'https://developer.work.weixin.qq.com/document/path/101805', 'VALUE', 'DEFAULT', 'admin', False, False, 26),
-('SALARY-EMAIL-SERVICE', '51cb01c74b7abcf24c78aa31fc5656b4', '邮箱服务器配置说明手册', 'https://mail.163.com/mailhelp/client.htm', 'VALUE', 'DEFAULT', 'admin', False, False, 27),
-('PDF-TO-WORD-TIMEOUT', '47633d2727c83cae1c514daa87b9bdbf', 'PDF转WORD设置超时时长（单位：秒）', '300', 'VALUE', 'DEFAULT', 'admin', False, False, 28);
+('AVATAR-ROW-COUNT', '8f14e45fceea167a5a36dedd4bea2543', '用户头像列表每页显示数量', '6', 'VALUE', 'SYSTEM', 'admin', False, False, 21),
+('SALARY-DTALK-FILE-URL', 'e10adc3949ba59abbe56e057f20f883e', '钉钉通知模板下载', 'http://2lstore.pygo.space/2templates/钉钉消息通知模板V1.0.xlsx', 'FILE', 'SALARY', 'admin', False, False, 22),
+('SALARY-QYWX-FILE-URL', '25f9e794323b453885f5181f1b624d0b', '企业微信通知模板下载', 'http://2lstore.pygo.space/templates/企业微信消息通知模板V1.0.xlsx', 'FILE', 'SALARY', 'admin', False, False, 23),
+('SALARY-EMAIL-FILE-URL', '7d0ac92c56361949d099dd9337c975e7', '邮箱通知模板下载', 'http://2lstore.pygo.space/templates/邮件消息通知模板V1.0.xlsx', 'FILE', 'SALARY', 'admin', False, False, 24),
+('SALARY-DTALK-ROBOT', '7df424f3c47c469c8bece5ccd7b89ed6', '钉钉机器人配置说明手册', 'https://open.dingtalk.com/document/dingstart/configure-the-robot-application', 'VALUE', 'SALARY', 'admin', False, False, 25),
+('SALARY-QYWX-ROBOT', '046eb386e00548e29bc67bc20702d520', '企业微信机器人配置说明手册', 'https://developer.work.weixin.qq.com/document/path/101805', 'VALUE', 'SALARY', 'admin', False, False, 26),
+('SALARY-EMAIL-SERVICE', '51cb01c74b7abcf24c78aa31fc5656b4', '邮箱服务器配置说明手册', 'https://mail.163.com/mailhelp/client.htm', 'VALUE', 'SALARY', 'admin', False, False, 27),
+('PDF-TO-WORD-TIMEOUT', '47633d2727c83cae1c514daa87b9bdbf', 'PDF转WORD设置超时时长（单位：秒）', '300', 'VALUE', 'TOOL', 'admin', False, False, 28);
 -- = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = =
 -- CSB_ENUM_EKY 枚举Key表
 -- create table && index

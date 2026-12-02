@@ -32,6 +32,7 @@ from typing import Optional, List, Any
 from sqlalchemy import select, func, update, desc, asc, or_, and_
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm.attributes import InstrumentedAttribute
+from sqlalchemy.sql import Select
 
 from deploy.curd.base_curd import BaseCurd
 from deploy.schema.dao.xtb_redis_rule import XtbRedisRuleModel
@@ -115,27 +116,38 @@ class XtbRedisRuleCurd(BaseCurd):
         return stmt
 
     @classmethod
+    def _base_query(
+        cls,
+        filter_: Optional[dict] = None,
+        md5_list: Optional[List[str]] = None,
+    ) -> Select:
+        stmt = select(
+            *XtbRedisRuleModel.__table__.columns,
+            XtbRedisConfigModel.name.label("redis"),
+            CsbEnumValueModel.value.label("match__text")
+        ).outerjoin(
+            XtbRedisConfigModel,
+            XtbRedisConfigModel.md5 == XtbRedisRuleModel.redis_md5
+        ).outerjoin(
+            CsbEnumValueModel,
+            and_(
+                XtbRedisRuleModel.match == CsbEnumValueModel.key,
+                CsbEnumValueModel.name == CsbEnumKEY.REDIS_MATCH.value
+            )
+        ).where(cls._not_deleted())
+        stmt = cls._apply_filter(stmt, filter_ or {})
+        if md5_list:
+            stmt = stmt.where(XtbRedisRuleModel.md5.in_(md5_list))
+        return stmt
+
+    @classmethod
     async def pagination(
             cls, db: AsyncSession, offset: int = 0, limit: int = 15,
             filter_: dict = None, *args, **kwargs
     ) -> Optional[List]:
         try:
             filter_ = filter_ or {}
-            stmt = select(
-                *XtbRedisRuleModel.__table__.columns,
-                XtbRedisConfigModel.name.label("redis"),
-                CsbEnumValueModel.value.label("match__text")
-            ).outerjoin(
-                XtbRedisConfigModel,
-                XtbRedisConfigModel.md5 == XtbRedisRuleModel.redis_md5
-            ).outerjoin(
-                CsbEnumValueModel,
-                and_(
-                    XtbRedisRuleModel.match == CsbEnumValueModel.key,
-                    CsbEnumValueModel.name == CsbEnumKEY.REDIS_MATCH.value
-                )
-            ).where(cls._not_deleted())
-            stmt = cls._apply_filter(stmt, filter_)
+            stmt = cls._base_query(filter_=filter_)
             stmt = stmt.order_by(
                 asc(XtbRedisRuleModel.order_id),
                 desc(XtbRedisRuleModel.create_time),
@@ -165,22 +177,7 @@ class XtbRedisRuleCurd(BaseCurd):
             cls, db: AsyncSession, params: dict, *args, **kwargs
     ) -> Optional[List]:
         try:
-            stmt = select(
-                *XtbRedisRuleModel.__table__.columns,
-                XtbRedisConfigModel.name.label("redis"),
-                CsbEnumValueModel.value.label("match__text")
-            ).outerjoin(
-                XtbRedisConfigModel,
-                XtbRedisConfigModel.md5 == XtbRedisRuleModel.redis_md5
-            ).outerjoin(
-                CsbEnumValueModel,
-                and_(
-                    XtbRedisRuleModel.match == CsbEnumValueModel.key,
-                    CsbEnumValueModel.name == CsbEnumKEY.REDIS_MATCH.value
-                )
-            ).where(cls._not_deleted())
-            if params.get("list"):
-                stmt = stmt.where(XtbRedisRuleModel.md5.in_(params.get("list")))
+            stmt = cls._base_query(md5_list=params.get("list"))
             stmt = stmt.order_by(
                 asc(XtbRedisRuleModel.order_id), desc(XtbRedisRuleModel.create_time)
             )

@@ -32,9 +32,9 @@ Life is short, I use python.
 """
 from typing import Optional, List, Any, Union, Dict
 from sqlalchemy.ext.asyncio import AsyncSession
-from sqlalchemy import select, update, delete, insert, asc, desc
+from sqlalchemy import select, update, delete, insert, asc, desc, func
+from sqlalchemy.sql import Select
 from sqlalchemy.orm.attributes import InstrumentedAttribute
-from sqlalchemy import func
 
 from deploy.curd.base_curd import BaseCurd
 from deploy.schema.dao.csb_enum_key import CsbEnumKeyModel
@@ -46,12 +46,36 @@ from deploy.utils.enumeration import DICT_KEY_ALL
 class CsbEnumValueCurd(BaseCurd):
 
     @staticmethod
-    async def new_model():
+    async def new_model() -> CsbEnumValueModel:
         return CsbEnumValueModel()
 
     @staticmethod
     def _not_deleted():
         return CsbEnumValueModel.status != True
+
+    @classmethod
+    def _base_query(
+        cls,
+        columns: Any = CsbEnumValueModel,
+        name: Optional[str] = None,
+        filter_lock: bool = False,
+        md5_list: Optional[List[str]] = None,
+    ) -> Select:
+        if isinstance(columns, (list, tuple)):
+            stmt = select(*columns)
+        else:
+            stmt = select(columns)
+        stmt = stmt.join(
+            CsbEnumKeyModel,
+            CsbEnumValueModel.name == CsbEnumKeyModel.key
+        ).where(cls._not_deleted())
+        if name and name != DICT_KEY_ALL.key:
+            stmt = stmt.where(CsbEnumValueModel.name == name)
+        if filter_lock:
+            stmt = stmt.where(CsbEnumValueModel.lock != 1)
+        if md5_list:
+            stmt = stmt.where(CsbEnumValueModel.md5.in_(md5_list))
+        return stmt
 
     async def _get_model_by_field(
         self,
@@ -162,14 +186,7 @@ class CsbEnumValueCurd(BaseCurd):
         filter_lock: bool = False
     ) -> Optional[List]:
         try:
-            stmt = select(CsbEnumValueModel).join(
-                CsbEnumKeyModel,
-                CsbEnumValueModel.name == CsbEnumKeyModel.key
-            ).where(cls._not_deleted())
-            if name and name != DICT_KEY_ALL.key:
-                stmt = stmt.where(CsbEnumValueModel.name == name)
-            if filter_lock:
-                stmt = stmt.where(CsbEnumValueModel.lock != 1)
+            stmt = cls._base_query(name=name, filter_lock=filter_lock)
             stmt = stmt.order_by(
                 asc(CsbEnumKeyModel.order_id),
                 asc(CsbEnumValueModel.order_id),
@@ -198,27 +215,23 @@ class CsbEnumValueCurd(BaseCurd):
             cls, db: AsyncSession, params: Dict, *args, **kwargs
     ) -> Optional[List]:
         try:
-            stmt = select(
-                CsbEnumValueModel.id,
-                CsbEnumKeyModel.key.label("name_key"),
-                CsbEnumKeyModel.value.label("name"),
-                CsbEnumValueModel.key.label("key"),
-                CsbEnumValueModel.value.label("value"),
-                CsbEnumValueModel.remark,
-                CsbEnumValueModel.lock,
-                CsbEnumValueModel.order_id,
-                CsbEnumValueModel.create_rtx,
-                CsbEnumValueModel.create_time,
-                CsbEnumValueModel.update_rtx,
-                CsbEnumValueModel.update_time
-            ).join(
-                CsbEnumKeyModel,
-                CsbEnumValueModel.name == CsbEnumKeyModel.key
-            ).where(cls._not_deleted())
-
-            if params.get("list"):
-                stmt = stmt.where(CsbEnumValueModel.md5.in_(params.get("list")))
-
+            stmt = cls._base_query(
+                columns=(
+                    CsbEnumValueModel.id,
+                    CsbEnumKeyModel.key.label("name_key"),
+                    CsbEnumKeyModel.value.label("name"),
+                    CsbEnumValueModel.key.label("key"),
+                    CsbEnumValueModel.value.label("value"),
+                    CsbEnumValueModel.remark,
+                    CsbEnumValueModel.lock,
+                    CsbEnumValueModel.order_id,
+                    CsbEnumValueModel.create_rtx,
+                    CsbEnumValueModel.create_time,
+                    CsbEnumValueModel.update_rtx,
+                    CsbEnumValueModel.update_time
+                ),
+                md5_list=params.get("list"),
+            )
             stmt = stmt.order_by(
                 asc(CsbEnumKeyModel.order_id),
                 asc(CsbEnumValueModel.order_id),

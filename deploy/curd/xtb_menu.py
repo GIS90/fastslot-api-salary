@@ -32,9 +32,8 @@ Life is short, I use python.
 """
 from typing import Optional, List, Any, Dict
 from sqlalchemy.ext.asyncio import AsyncSession
-from sqlalchemy import select, update, delete, insert, desc, asc
+from sqlalchemy import select, update, delete, insert, desc, asc, func, and_
 from sqlalchemy.orm.attributes import InstrumentedAttribute
-from sqlalchemy import func, and_
 
 from deploy.curd.base_curd import BaseCurd
 from deploy.schema.dao.xtb_menu import XtbMenuModel

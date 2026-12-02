@@ -32,9 +32,9 @@ Life is short, I use python.
 """
 from typing import Optional, List, Any, Dict
 from sqlalchemy.ext.asyncio import AsyncSession
-from sqlalchemy import select, update, delete, insert, asc, or_, desc, and_
+from sqlalchemy import select, update, delete, insert, asc, or_, desc, and_, func
+from sqlalchemy.sql import Select
 from sqlalchemy.orm.attributes import InstrumentedAttribute
-from sqlalchemy import func
 
 from deploy.curd.base_curd import BaseCurd
 from deploy.schema.dao.xtb_user import XtbUserModel
@@ -47,7 +47,7 @@ from deploy.utils.enumeration import CsbEnumKEY
 class XtbUserCurd(BaseCurd):
 
     @staticmethod
-    async def new_model():
+    async def new_model() -> XtbUserModel:
         return XtbUserModel()
 
     async def _get_model_by_field(
@@ -88,6 +88,37 @@ class XtbUserCurd(BaseCurd):
         return await self._get_model_by_field(db, XtbUserModel.phone, phone)
 
     @classmethod
+    def _base_query(
+        cls,
+        content: Optional[str] = None,
+    ) -> Select:
+        stmt = select(
+            *XtbUserModel.__table__.columns,
+            CsbEnumValueModel.value.label("sex__text"),
+            XtbDepartmentModel.name.label("department__text")
+        ).outerjoin(
+            CsbEnumValueModel,
+            and_(
+                XtbUserModel.sex == CsbEnumValueModel.key,
+                CsbEnumValueModel.name == CsbEnumKEY.SEX_TYPE.value
+            )
+        ).outerjoin(
+            XtbDepartmentModel,
+            XtbUserModel.department == XtbDepartmentModel.md5
+        )
+        if content:
+            stmt = stmt.where(
+                or_(
+                    XtbUserModel.rtx_id.like(content),
+                    XtbUserModel.name.like(content),
+                    XtbUserModel.phone.like(content),
+                    XtbUserModel.email.like(content),
+                    XtbUserModel.introduction.like(content)
+                )
+            )
+        return stmt
+
+    @classmethod
     async def count(cls, db: AsyncSession) -> int:
         try:
             result = await db.execute(
@@ -102,30 +133,7 @@ class XtbUserCurd(BaseCurd):
         cls, db: AsyncSession, offset: int = 0, limit: int = 15, content: str = None, *args, **kwargs
     ) -> Optional[List]:
         try:
-            stmt = select(
-                *XtbUserModel.__table__.columns,
-                CsbEnumValueModel.value.label("sex__text"),
-                XtbDepartmentModel.name.label("department__text")
-            ).outerjoin(
-                CsbEnumValueModel,
-                and_(
-                    XtbUserModel.sex == CsbEnumValueModel.key,
-                    CsbEnumValueModel.name == CsbEnumKEY.SEX_TYPE.value
-                )
-            ).outerjoin(
-                XtbDepartmentModel,
-                XtbUserModel.department == XtbDepartmentModel.md5
-            )
-            if content:
-                stmt = stmt.where(
-                    or_(
-                        XtbUserModel.rtx_id.like(content),
-                        XtbUserModel.name.like(content),
-                        XtbUserModel.phone.like(content),
-                        XtbUserModel.email.like(content),
-                        XtbUserModel.introduction.like(content)
-                    )
-                )
+            stmt = cls._base_query(content=content)
             stmt = stmt.order_by(desc(XtbUserModel.create_time)).offset(offset).limit(limit)
             result = await db.execute(stmt)
             return result.mappings().all()
@@ -137,17 +145,7 @@ class XtbUserCurd(BaseCurd):
         cls, db: AsyncSession, params: Dict, *args, **kwargs
     ) -> Optional[List]:
         try:
-            stmt = select(
-                *XtbUserModel.__table__.columns,
-                CsbEnumValueModel.value.label("sex__text"),
-                XtbDepartmentModel.name.label("department__text")
-            ).outerjoin(
-                CsbEnumValueModel,
-                XtbUserModel.sex == CsbEnumValueModel.key
-            ).outerjoin(
-                XtbDepartmentModel,
-                XtbUserModel.department == XtbDepartmentModel.md5
-            )
+            stmt = cls._base_query()
             stmt = stmt.where(CsbEnumValueModel.name == CsbEnumKEY.SEX_TYPE.value)
             if params.get("list"):
                 stmt = stmt.where(XtbUserModel.md5.in_(params.get("list")))

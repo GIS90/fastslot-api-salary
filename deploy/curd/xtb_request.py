@@ -31,9 +31,9 @@ Life is short, I use python.
 """
 from typing import Optional, List, Any, Dict
 from sqlalchemy.ext.asyncio import AsyncSession
-from sqlalchemy import select, update, delete, insert, desc
+from sqlalchemy import select, update, delete, insert, desc, func
+from sqlalchemy.sql import Select
 from sqlalchemy.orm.attributes import InstrumentedAttribute
-from sqlalchemy import func
 
 from deploy.curd.base_curd import BaseCurd
 from deploy.schema.dao.xtb_request import XtbRequestModel
@@ -44,12 +44,35 @@ from deploy.utils.utils import automatic_time
 class XtbRequestCurd(BaseCurd):
 
     @staticmethod
-    async def new_model():
+    async def new_model() -> XtbRequestModel:
         return XtbRequestModel()
 
     @staticmethod
     def _not_deleted():
         return XtbRequestModel.status != True
+
+    @classmethod
+    def _base_query(
+        cls,
+        rtx_id: Optional[str] = None,
+        filter_: Dict | None = None,
+        md5_list: Optional[List[str]] = None,
+    ) -> Select:
+        if filter_ is None: filter_ = {}
+        stmt = select(XtbRequestModel).where(cls._not_deleted())
+        if rtx_id:
+            stmt = stmt.where(XtbRequestModel.create_rtx == rtx_id)
+        if filter_.get("method"):
+            stmt = stmt.where(XtbRequestModel.method.in_(filter_.get("method")))
+        if filter_.get("user"):
+            stmt = stmt.where(XtbRequestModel.create_rtx.in_(filter_.get("user")))
+        if filter_.get("content"):
+            stmt = stmt.where(XtbRequestModel.url.like(filter_.get('content')))
+        if filter_.get("dateRange"):
+            stmt = stmt.where(XtbRequestModel.create_time.between(filter_.get("dateRange")[0], filter_.get("dateRange")[1]))
+        if md5_list:
+            stmt = stmt.where(XtbRequestModel.md5.in_(md5_list))
+        return stmt
 
     async def _get_model_by_field(
         self,
@@ -113,19 +136,8 @@ class XtbRequestCurd(BaseCurd):
     async def pagination(
         cls, db: AsyncSession, offset: int = 0, limit: int = 15, rtx_id: str = None, filter_: Dict | None = None
     ) -> Optional[List]:
-        if filter_ is None: filter_ = {}
         try:
-            stmt = select(XtbRequestModel).where(cls._not_deleted())
-            if rtx_id:
-                stmt = stmt.where(XtbRequestModel.create_rtx == rtx_id)
-            if filter_.get("method"):
-                stmt = stmt.where(XtbRequestModel.method.in_(filter_.get("method")))
-            if filter_.get("user"):
-                stmt = stmt.where(XtbRequestModel.create_rtx.in_(filter_.get("user")))
-            if filter_.get("content"):
-                stmt = stmt.where(XtbRequestModel.url.like(filter_.get('content')))
-            if filter_.get("dateRange"):
-                stmt = stmt.where(XtbRequestModel.create_time.between(filter_.get("dateRange")[0], filter_.get("dateRange")[1]))
+            stmt = cls._base_query(rtx_id=rtx_id, filter_=filter_)
             stmt = (stmt
                     .order_by(desc(XtbRequestModel.id))
                     .offset(offset)
@@ -140,9 +152,7 @@ class XtbRequestCurd(BaseCurd):
             cls, db: AsyncSession, params: Dict, *args, **kwargs
     ) -> Optional[List]:
         try:
-            stmt = select(XtbRequestModel).where(cls._not_deleted())
-            if params.get("list"):
-                stmt = stmt.where(XtbRequestModel.md5.in_(params.get("list")))
+            stmt = cls._base_query(md5_list=params.get("list"))
             stmt = stmt.order_by(desc(XtbRequestModel.create_time))
             result = await db.execute(stmt)
             return result.scalars().all()
