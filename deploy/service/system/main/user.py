@@ -324,7 +324,7 @@ class SystemMainUserService:
         _md5: str = model.get("md5")
         del model["md5"]
         __flag, data = await self.__valid_model_by_md5_or_rtx(
-            query_id=_md5, status_check=True, response_type="model", admin_check=True
+            query_id=_md5, status_check=True, response_type="model", admin_check=False
         )
         if not __flag:
             return data

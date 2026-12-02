@@ -64,7 +64,7 @@ async def status(
     token_rtx_id: str = Depends(depend_token_rtx),
     service: SystemMainUserService = Depends(get_service)
 ) -> Status:
-    return await service.status(token_rtx_id, params=params.model_dump())
+    return await service.status(rtx_id=token_rtx_id, params=params.model_dump())
 
 
 @router.get('/user.defaultPwd', summary="默认密码")
