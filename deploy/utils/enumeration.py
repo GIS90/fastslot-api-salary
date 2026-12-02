@@ -241,6 +241,7 @@ class CsbEnumKEY(StrEnum):
     XTBB_FIXED_FIXED = "xtbb-field-fixed"
     XTBB_FIELD_TYPE = "xtbb-field-type"
     AVATAR_TYPE = "avatar-type"
+    XTCS_CLASS = "xtcs-class"
     XTCS_TYPE = "xtcs-type"
     REDIS_MATCH = "redis-match"
 

@@ -30,6 +30,7 @@ Life is short, I use python.
 
 ------------------------------------------------
 """
+from typing import Optional
 from deploy.schema._po_base_model import baseModel
 from deploy.utils.utils import capital_letter_only
 from pydantic import Field, field_validator
@@ -39,6 +40,7 @@ __all__ = ["XtbXtcsAddModel", "XtbXtcsUpdateModel"]
 
 
 class __XtbXtcsBaseModel(baseModel):
+    class_: Optional[str] = Field(None, max_length=35, description="参数分类", alias="class")
     type: str = Field("VALUE", max_length=35, description="参数类型", alias="type")
     remark: str = Field(..., min_length=1, max_length=55, description="参数说明", alias="remark")
     value: str = Field(..., min_length=1, max_length=255, description="参数值", alias="value")

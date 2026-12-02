@@ -99,7 +99,9 @@ class SystemConfigXtcsService:
             db=self.db,
             offset=params.get("offset"),
             limit=params.get("limit"),
-            content=params.get("content")
+            content=params.get("content"),
+            class_=params.get("class"),
+            sort_=params.get("sort")
         )
         _default_data = {
             "list": [],
@@ -129,7 +131,7 @@ class SystemConfigXtcsService:
             "list": data,
             "page": params.get("page"),
             "pageSize": params.get("limit"),
-            "total": await self.xtb_xtcs_curd.count(self.db)
+            "total": await self.xtb_xtcs_curd.count(self.db, class_=params.get("class"))
         }
         return SuccessStatus(data=result)
 
@@ -189,7 +191,7 @@ class SystemConfigXtcsService:
         new_model.lock = False
         new_model.status = False
         for k, v in model.items():
-            setattr(new_model, k, v)
+            setattr(new_model, "class_" if k == "class" else k, v)
         await self.xtb_xtcs_curd.add(db=self.db, model=new_model)
         await self.db.commit()
         return SuccessStatus()
@@ -215,7 +217,7 @@ class SystemConfigXtcsService:
         model["update_rtx"] = rtx_id
         model["update_time"] = get_now()
         for k, v in model.items():
-            setattr(data, k, v)
+            setattr(data, "class_" if k == "class" else k, v)
         await self.xtb_xtcs_curd.update(db=self.db, model=data)
         # 更新缓存
         __all_key: List = await self.__get_xtcs_redis_keys()

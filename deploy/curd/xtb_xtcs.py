@@ -32,15 +32,19 @@ Life is short, I use python.
 """
 from typing import Optional, List, Any, Dict
 from sqlalchemy.ext.asyncio import AsyncSession
-from sqlalchemy import select, update, delete, insert, asc, desc, or_, and_
+from sqlalchemy import select, update, delete, insert, asc, desc, or_, and_, func
+from sqlalchemy.orm import aliased
 from sqlalchemy.orm.attributes import InstrumentedAttribute
-from sqlalchemy import func
 
 from deploy.curd.base_curd import BaseCurd
 from deploy.schema.dao.xtb_xtcs import XtbXtcsModel
 from deploy.utils.exception import SQLDBHandleException
 from deploy.utils.enumeration import CsbEnumKEY
 from deploy.schema.dao.csb_enum_value import CsbEnumValueModel
+
+
+EV1 = aliased(CsbEnumValueModel)
+EV2 = aliased(CsbEnumValueModel)
 
 
 class XtbXtcsCurd(BaseCurd):
@@ -122,11 +126,12 @@ class XtbXtcsCurd(BaseCurd):
             raise SQLDBHandleException(detail=f"[{self.__class__.__name__}*查询One]{e}")
 
     @classmethod
-    async def count(cls, db: AsyncSession) -> int:
+    async def count(cls, db: AsyncSession, class_: str | None = None) -> int:
         try:
-            result = await db.execute(
-                select(func.count(XtbXtcsModel.id)).where(cls._not_deleted())
-            )
+            stmt = select(func.count(XtbXtcsModel.id)).where(cls._not_deleted())
+            if class_:
+                stmt = stmt.where(XtbXtcsModel.class_ == class_)
+            result = await db.execute(stmt)
             return result.scalar()
         except Exception as e:
             raise SQLDBHandleException(detail=f"[{cls.__name__}*总数]{e}")
@@ -146,19 +151,25 @@ class XtbXtcsCurd(BaseCurd):
 
     @classmethod
     async def pagination(
-        cls, db: AsyncSession, offset: int = 0, limit: int = 15, content: str = None, *args, **kwargs
+        cls, db: AsyncSession, offset: int = 0, limit: int = 15, content: str = None,
+        class_: str | None = None, sort_: str | None = None, *args, **kwargs
     ) -> Optional[List]:
         try:
             stmt = select(
                 *XtbXtcsModel.__table__.columns,
-                CsbEnumValueModel.value.label("type__text")
+                EV1.value.label("type__text"),
+                EV2.value.label("class__text")
             ).outerjoin(
-                CsbEnumValueModel,
-                and_(
-                    XtbXtcsModel.type == CsbEnumValueModel.key,
-                    CsbEnumValueModel.name == CsbEnumKEY.XTCS_TYPE.value
-                )
-            ).where(cls._not_deleted())
+                EV1,
+                XtbXtcsModel.type == EV1.key,
+            ).outerjoin(
+                EV2,
+                XtbXtcsModel.class_ == EV2.key,
+            ).where(
+                cls._not_deleted(),
+                EV1.name == CsbEnumKEY.XTCS_TYPE.value,
+                EV2.name == CsbEnumKEY.XTCS_CLASS.value
+            )
 
             if content:
                 stmt = stmt.where(
@@ -168,7 +179,21 @@ class XtbXtcsCurd(BaseCurd):
                         XtbXtcsModel.value.like(content)
                     )
                 )
-            stmt = stmt.order_by(asc(XtbXtcsModel.order_id), asc(XtbXtcsModel.create_time)).offset(offset).limit(limit)
+            if class_:
+                stmt = stmt.where(XtbXtcsModel.class_ == class_)
+            if sort_ == "createTime":
+                stmt = stmt.order_by(
+                    desc(XtbXtcsModel.create_time), asc(XtbXtcsModel.order_id)
+                )
+            elif sort_ == "updateTime":
+                stmt = stmt.order_by(
+                    desc(XtbXtcsModel.update_time), desc(XtbXtcsModel.create_time)
+                )
+            else:
+                stmt = stmt.order_by(
+                    asc(XtbXtcsModel.order_id), asc(XtbXtcsModel.create_time)
+                )
+            stmt = stmt.offset(offset).limit(limit)
             result = await db.execute(stmt)
             return result.mappings().all()
         except Exception as e:
@@ -197,14 +222,20 @@ class XtbXtcsCurd(BaseCurd):
         try:
             stmt = select(
                 *XtbXtcsModel.__table__.columns,
-                CsbEnumValueModel.value.label("type__text")
+                EV1.value.label("type__text"),
+                EV2.value.label("class__text")
             ).outerjoin(
-                CsbEnumValueModel,
-                and_(
-                    XtbXtcsModel.type == CsbEnumValueModel.key,
-                    CsbEnumValueModel.name == CsbEnumKEY.XTCS_TYPE.value
-                )
-            ).where(cls._not_deleted())
+                EV1,
+                XtbXtcsModel.type == EV1.key,
+            ).outerjoin(
+                EV2,
+                XtbXtcsModel.class_ == EV2.key,
+            ).where(
+                cls._not_deleted(),
+                EV1.name == CsbEnumKEY.XTCS_TYPE.value,
+                EV2.name == CsbEnumKEY.XTCS_CLASS.value
+            )
+
             if params.get("list"):
                 stmt = stmt.where(XtbXtcsModel.md5.in_(params.get("list")))
             stmt = stmt.order_by(asc(XtbXtcsModel.create_time))

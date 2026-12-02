@@ -30,7 +30,7 @@ Life is short, I use python.
 
 ------------------------------------------------
 """
-from typing import Annotated, List
+from typing import Annotated, List, Optional
 from fastapi import APIRouter, Depends, Query, Body
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -52,9 +52,13 @@ def get_service(db: AsyncSession = Depends(get_session)) -> SystemConfigXtcsServ
 @router.get("/xtcs.list", summary="数据列表")
 async def pagination(
     params: dict = Depends(pageable_like_params),
+    class_: Optional[str] = Query(default=None, alias="class", description="参数分类"),
+    sort: Optional[str] = Query(default=None, description="排序：createTime=创建时间，updateTime=更新时间"),
     token_rtx_id: str = Depends(depend_token_rtx),
     service: SystemConfigXtcsService = Depends(get_service)
 ) -> Status:
+    params["class"] = class_
+    params["sort"] = sort
     return await service.pagination(rtx_id=token_rtx_id, params=params)
 
 
@@ -82,7 +86,7 @@ async def add(
     token_rtx_id: str = Depends(depend_token_rtx),
     service: SystemConfigXtcsService = Depends(get_service)
 ) -> Status:
-    return await service.add(rtx_id=token_rtx_id, model=params.model_dump())
+    return await service.add(rtx_id=token_rtx_id, model=params.model_dump(by_alias=True))
 
 
 @router.put("/xtcs", summary="更新")
@@ -91,7 +95,7 @@ async def update(
     token_rtx_id: str = Depends(depend_token_rtx),
     service: SystemConfigXtcsService = Depends(get_service)
 ) -> Status:
-    return await service.update(rtx_id=token_rtx_id, model=params.model_dump())
+    return await service.update(rtx_id=token_rtx_id, model=params.model_dump(by_alias=True))
 
 
 @router.delete("/xtcs.delete", summary="单条软删除")
