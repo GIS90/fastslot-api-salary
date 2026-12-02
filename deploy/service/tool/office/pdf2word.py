@@ -4,6 +4,7 @@
 ------------------------------------------------
 
 describe: 
+    PDF转Word service
 
 base_info:
     __author__ = PyGo
@@ -24,38 +25,158 @@ python version:
     python3
 
 
-Enjoy the good life every day！！!
+Enjoy the good life every day！！！
 Life is short, I use python.
 
 ------------------------------------------------
 """
+import asyncio
+import hashlib
+import json
+import os
+import threading
+import uuid
 from datetime import datetime
-from typing import Dict, List, Tuple, Literal, Any, Union
+from pathlib import Path
+from typing import Any, Dict, List, Literal, Optional, Tuple, Union
+
+from fastapi import UploadFile
 from sqlalchemy.ext.asyncio import AsyncSession
+
+from deploy.config import (
+    store_cache,
+    redis_host, redis_port, redis_db, redis_password,
+)
+from deploy.utils.variable import (
+    pdf2word_max_file_size,
+    pdf2word_max_pages,
+    pdf2word_timeout,
+    pdf2word_min_text_chars,
+    PDF2WORD_XTCS_KEYS,
+)
+from deploy.delib.pdf2word import (
+    ConversionOptions,
+    DocumentInfo,
+    Pdf2WordError,
+    Pdf2WordErrorCode,
+    convert_async,
+    inspect_pdf,
+    parse_pages,
+)
+from deploy.curd.database import get_session_context
 from deploy.curd.tool_office_pdf import ToolOfficePdfCurd
+from deploy.curd.xtb_xtcs import XtbXtcsCurd
+from deploy.delib.redis_lib import RedisClientLib
 from deploy.schema.dao.tool_office_pdf import ToolOfficePdfModel
 from deploy.utils.status import Status, SuccessStatus, FailureStatus
-from deploy.utils.status_value import (StatusCode as status_code,
-                                       StatusMsg as status_msg)
+from deploy.utils.status_value import (
+    StatusCode as status_code,
+    StatusMsg as status_msg,
+)
 from deploy.utils.converter import model_converter_dict, many_model_converter_dict
+from deploy.utils.utils import get_now, d2s, md5 as generator_md5, format_redis_key
 from deploy.schema.dto.tool_office_pdf2word import (
     tool_office_pdf2word_detail_fields,
-    tool_office_pdf2word_download_fields,
-    tool_office_pdf2word_list_fields
+    tool_office_pdf2word_list_fields,
 )
-from deploy.utils.utils import get_now, md5 as generator_md5, d2s, format_redis_key
-from deploy.utils.enumeration import XtbXtcsKEY
 
+
+_READ_SIZE = 1024 * 1024
+_TASK_STATUS = ("configuring", "pending", "processing", "succeeded", "failed")
+_XTCS_REDIS: RedisClientLib = RedisClientLib(host=redis_host, port=redis_port, db=redis_db, password=redis_password)
+
+
+class _TaskProgressStore:
+    """Thread-safe in-process progress cache; durable state lives in MySQL."""
+
+    def __init__(self) -> None:
+        self._tasks: Dict[str, Dict[str, Any]] = {}
+        self._lock = threading.Lock()
+
+    def start(self, task_id: str) -> None:
+        with self._lock:
+            self._tasks[task_id] = {
+                "transfer": "pending",
+                "progress": 0,
+                "message": "任务已创建",
+            }
+
+    def update(self, task_id: str, **changes: Any) -> None:
+        with self._lock:
+            current = self._tasks.setdefault(task_id, {})
+            current.update(changes)
+
+    def get(self, task_id: str) -> Dict[str, Any]:
+        with self._lock:
+            return dict(self._tasks.get(task_id, {}))
+
+    def discard(self, task_id: str) -> None:
+        with self._lock:
+            self._tasks.pop(task_id, None)
+
+
+pdf2word_task_progress = _TaskProgressStore()
 
 
 class ToolOfficePdf2WordService:
 
     def __init__(self, db_connection: AsyncSession):
-        """
-        ToolOfficePdf2WordService class initialize
-        """
         self.db: AsyncSession = db_connection
         self.tool_office_pdf_curd: ToolOfficePdfCurd = ToolOfficePdfCurd()
+        self.xtcs_curd: XtbXtcsCurd = XtbXtcsCurd()
+        self.store_cache: str = store_cache
+        self.max_file_size: int = pdf2word_max_file_size
+        self.max_pages: int = pdf2word_max_pages
+        self.timeout: int = pdf2word_timeout
+        self.min_text_chars: int = pdf2word_min_text_chars
+        self._limits_loaded: bool = False
+
+    async def _xtcs_int_value(self, key: str, default: int) -> int:
+        """读取整型系统参数：Redis 缓存 -> 数据库 -> 默认值。"""
+        redis_key = format_redis_key(key=key, type_="xtcs", xtcs_response="int")
+        try:
+            if _XTCS_REDIS.ping():
+                cached = _XTCS_REDIS.get_key(key=redis_key)
+                if cached is not None and str(cached).strip().isdigit():
+                    value = int(str(cached).strip())
+                    if value > 0:
+                        return value
+        except Exception:
+            pass
+        try:
+            model = await self.xtcs_curd.get_by_key(db=self.db, key=key, filter_lock=True)
+            raw = getattr(model, "value", None) if model else None
+            value = int(str(raw).strip()) if raw is not None else 0
+            if value > 0:
+                try:
+                    if _XTCS_REDIS.ping():
+                        _XTCS_REDIS.set_key(key=redis_key, value=value)
+                except Exception:
+                    pass
+                return value
+        except (TypeError, ValueError):
+            pass
+        except Exception:
+            pass
+        return default
+
+    async def _ensure_limits(self) -> None:
+        """单个请求内只加载一次系统参数，失败时保留配置默认值。"""
+        if self._limits_loaded:
+            return
+        self._limits_loaded = True
+        defaults: Dict[str, int] = {
+            "max_file_size": pdf2word_max_file_size,
+            "max_pages": pdf2word_max_pages,
+            "timeout": pdf2word_timeout,
+        }
+        values: Dict[str, int] = {
+            name: await self._xtcs_int_value(key, default=defaults[name])
+            for name, key in PDF2WORD_XTCS_KEYS.items()
+        }
+        self.max_file_size = max(values["max_file_size"], 1)
+        self.max_pages = max(values["max_pages"], 1)
+        self.timeout = max(values["timeout"], 1)
 
     def __str__(self):
         return "ToolOfficePdf2WordService class."
@@ -63,29 +184,117 @@ class ToolOfficePdf2WordService:
     def __repr__(self):
         return self.__str__()
 
+    @staticmethod
+    def _status_code_for(error: Pdf2WordError) -> int:
+        mapping = {
+            Pdf2WordErrorCode.INVALID_PARAMETER: status_code.CODE_401_REQUEST_PARAMETER_ILLEGAL,
+            Pdf2WordErrorCode.FILE_NOT_FOUND: status_code.CODE_451_REQUEST_FILE_NOT_EXIST,
+            Pdf2WordErrorCode.CORRUPT: status_code.CODE_455_REQUEST_FILE_CONTENT_ERROR,
+            Pdf2WordErrorCode.PASSWORD_REQUIRED: status_code.CODE_401_REQUEST_PARAMETER_ILLEGAL,
+            Pdf2WordErrorCode.PASSWORD_INVALID: status_code.CODE_401_REQUEST_PARAMETER_ILLEGAL,
+            Pdf2WordErrorCode.PAGE_LIMIT: status_code.CODE_405_REQUEST_PARAMETER_EXCEED_LEN_MAX,
+            Pdf2WordErrorCode.SCANNED_UNSUPPORTED: status_code.CODE_455_REQUEST_FILE_CONTENT_ERROR,
+            Pdf2WordErrorCode.CONVERSION_FAILED: status_code.CODE_455_REQUEST_FILE_CONTENT_ERROR,
+            Pdf2WordErrorCode.TIMEOUT: status_code.CODE_900_SERVER_API_EXCEPTION,
+        }
+        return mapping.get(error.code, status_code.CODE_900_SERVER_API_EXCEPTION).value
+
+    @classmethod
+    def _failure(cls, error: Pdf2WordError) -> FailureStatus:
+        return FailureStatus(
+            code=cls._status_code_for(error),
+            message=error.message,
+            data={"detail": error.to_dict()},
+        )
+
     async def __valid_model_by_md5(
             self,
-            md5_id: str,
-            rtx_id: str,
+            md5_id: Optional[str],
+            rtx_id: Optional[str] = None,
             status_check: bool = True,
             response_type: Literal["dict", "model"] = "model",
-            fields: Union[List, None] = tool_office_pdf2word_detail_fields
+            fields: Union[List, None] = tool_office_pdf2word_detail_fields,
     ) -> Tuple[bool, Any]:
         if not md5_id:
             return False, FailureStatus(
-                code=status_code.CODE_400_REQUEST_PARAMETER_MISS,
+                code=status_code.CODE_4002_REQUEST_PARAMETER_MISS_MD5.value,
                 message="缺少md5参数")
 
-        model: ToolOfficePdfModel = await self.tool_office_pdf_curd.get_by_md5(db=self.db, md5=query_id, filter_lock=False)
+        model: Optional[ToolOfficePdfModel] = await self.tool_office_pdf_curd.get_by_md5(
+            db=self.db, md5=md5_id, rtx_id=rtx_id)
         if not model:
-            return False, FailureStatus(code=status_code.CODE_501_DATA_NOT_EXIST)
-        if status_check and getattr(model, "status", None):
-            return False, FailureStatus(code=status_code.CODE_503_DATA_DELETE_NOT_EDIT)
+            return False, FailureStatus(code=status_code.CODE_501_DATA_NOT_EXIST.value)
+        if rtx_id and getattr(model, "create_rtx", None) != rtx_id:
+            return False, FailureStatus(code=status_code.CODE_504_DATA_AUTH_NOT_EDIT.value)
+        if status_check and getattr(model, "status", False):
+            return False, FailureStatus(code=status_code.CODE_503_DATA_DELETE_NOT_EDIT.value)
 
-        return (True, model if response_type == "model"
-                        else await model_converter_dict(model=model, fields=fields, default_value="****"))
+        if response_type == "model":
+            return True, model
+        return True, await model_converter_dict(
+            model=model, fields=fields, default_value="")
 
-    async def pagination(self, rtx_id: str, params: Dict) -> Status:
+    @staticmethod
+    def _parse_error_detail(value: Any) -> Any:
+        if not value:
+            return None
+        if isinstance(value, str):
+            try:
+                return json.loads(value)
+            except (TypeError, ValueError):
+                return value
+        return value
+
+    @classmethod
+    def _merge_progress(cls, data: Dict[str, Any]) -> Dict[str, Any]:
+        if not data:
+            return data
+        task_id = str(data.get("md5") or "")
+        cached = pdf2word_task_progress.get(task_id) if task_id else {}
+        result = dict(data)
+        if cached.get("transfer") in _TASK_STATUS:
+            result["transfer"] = cached["transfer"]
+        if isinstance(cached.get("progress"), int):
+            result["progress"] = cached["progress"]
+        if cached.get("message"):
+            result["message"] = cached["message"]
+        error_detail = cls._parse_error_detail(result.get("errorDetail"))
+        if error_detail:
+            result["errorDetail"] = error_detail
+        return result
+
+    def _validate_page_range(
+            self,
+            options: ConversionOptions,
+            page_count: Any,
+    ) -> Optional[FailureStatus]:
+        try:
+            count = int(page_count)
+        except (TypeError, ValueError):
+            return None
+        out_of_range = [page for page in options.pages if page > count]
+        if options.end and options.end > count:
+            out_of_range.append(options.end)
+        if out_of_range:
+            return self._failure(Pdf2WordError(
+                Pdf2WordErrorCode.INVALID_PARAMETER,
+                "页码超出PDF页数范围",
+                {"pages": out_of_range, "pageCount": count},
+            ))
+        return None
+
+    @staticmethod
+    def _model_options(model: ToolOfficePdfModel) -> Dict[str, Any]:
+        """Return saved options in the shape used by ConversionOptions."""
+        mode = bool(getattr(model, "mode", True))
+        start = getattr(model, "start", None)
+        end = getattr(model, "end", None)
+        pages = getattr(model, "pages", "") or ""
+        if mode:
+            return {"mode": True, "start": start, "end": end, "pages": ""}
+        return {"mode": False, "start": None, "end": None, "pages": pages}
+
+    async def pagination(self, rtx_id: Optional[str], params: Dict) -> Status:
         models: List[ToolOfficePdfModel] = await self.tool_office_pdf_curd.pagination(
             db=self.db,
             offset=params.get("offset"),
@@ -94,154 +303,592 @@ class ToolOfficePdf2WordService:
             content=params.get("content")
         )
         if not models:
-            __data = {
-                "list": [],
-                "page": params.get("page"),
-                "pageSize": params.get("limit"),
-                "total": 0
-            }
-            return FailureStatus(code=status_code.CODE_101_SUCCESS_NO_DATA, data=__data)
+            return FailureStatus(
+                code=status_code.CODE_101_SUCCESS_NO_DATA.value,
+                data={
+                    "list": [],
+                    "page": params.get("page"),
+                    "pageSize": params.get("limit"),
+                    "total": 0,
+                },
+            )
 
         id_value: int = params.get("offset") + 1
         data: List = await many_model_converter_dict(
             models=models,
             fields=tool_office_pdf2word_list_fields,
             auto_id=True,
-            auto_id_value=id_value
+            auto_id_value=id_value,
+            default_value="",
         )
+        data = [self._merge_progress(item) for item in data if item]
         result: Dict = {
             "list": data,
             "page": params.get("page"),
             "pageSize": params.get("limit"),
-            "total": await self.tool_office_pdf_curd.count(self.db)
+            "total": await self.tool_office_pdf_curd.count(
+                db=self.db, rtx_id=rtx_id, content=params.get("content")),
         }
         return SuccessStatus(data=result)
-    #
-    # async def one_by_md5(self, rtx_id: str, md5: str) -> Status:
-    #     __flag, data = await self.__valid_model_by_md5_or_key(
-    #         query_id=md5,
-    #         status_check=False,
-    #         response_type="dict",
-    #         query_type="md5",
-    #         fields=xtb_xtcs_detail_fields,
-    #         lock_check=False
-    #     )
-    #     return SuccessStatus(data=data) if __flag else data
-    #
-    # async def status(self, rtx_id: str, params: Dict) -> Status:
-    #     __flag, data = await self.__valid_model_by_md5_or_key(
-    #         query_id=params.get("md5"), status_check=True, response_type="model", query_type="md5", lock_check=False
-    #     )
-    #     if not __flag: return data
-    #
-    #     setattr(data, "lock", params.get("value"))
-    #     await self.tool_office_pdf_curd.update(db=self.db, model=data)
-    #     return SuccessStatus()
-    #
-    # async def __redis_key(self, key: str) -> str:
-    #     xtcs_response: str = "int" if key in self.XTCS_INT_LIST else "str"
-    #     return format_redis_key(
-    #         key=key,
-    #         type_="xtcs",
-    #         xtcs_response=xtcs_response
-    #     )
-    #
-    # async def get_xtcs_redis_expire(self):
-    #     """获取系统参数设置的Rides缓存有效期"""
-    #     # redis
-    #     redis_key = await self.__redis_key(key=XtbXtcsKEY.REDIS_CACHE_EXPIRE.value)
-    #     if self.redis_cli.ping():
-    #         redis_value = self.redis_cli.get_key(key=redis_key)
-    #         if redis_value: return int(redis_value)
-    #     # 数据库
-    #     model = await self.tool_office_pdf_curd.get_by_key(db=self.db, key=XtbXtcsKEY.REDIS_CACHE_EXPIRE.value, filter_lock=True)
-    #     if model and getattr(model, "value", None):
-    #         if self.redis_cli.ping():
-    #             self.redis_cli.set_key(key=redis_key, value=getattr(model, "value"))
-    #         return getattr(model, "value")
-    #     # 默认
-    #     __rv_expire: int = _REDIS_EXPIRE_DEFAULT * 60
-    #     if self.redis_cli.ping():
-    #         self.redis_cli.set_key(key=redis_key, value=__rv_expire)
-    #     return __rv_expire
-    #
-    # async def add(self, rtx_id: str, model: Dict) -> Status:
-    #     db_model: XtbXtcsModel = await self.tool_office_pdf_curd.get_by_key(
-    #         db=self.db,
-    #         key=model.get("key"))
-    #     if db_model:
-    #         return FailureStatus(code=status_code.CODE_502_DATA_EXIST_NOT_ADD,
-    #                              message="参数名称已存在，请更换")
-    #
-    #     new_model: XtbXtcsModel = await self.tool_office_pdf_curd.new_model()
-    #     __now = datetime.now()
-    #     new_model.md5 = generator_md5(v=f"{model.get('key')}-{d2s(__now)}-{rtx_id}")
-    #     new_model.create_time = __now
-    #     new_model.create_rtx = rtx_id
-    #     new_model.lock = False
-    #     new_model.status = False
-    #     for k, v in model.items():
-    #         setattr(new_model, k, v)
-    #     await self.tool_office_pdf_curd.add(db=self.db, model=new_model)
-    #     return SuccessStatus()
-    #
-    # async def update(self, rtx_id: str, model: Dict) -> Status:
-    #     _md5: str = model.get("md5")
-    #     __flag, data = await self.__valid_model_by_md5_or_key(
-    #         query_id=_md5, status_check=True, response_type="model", query_type="md5", lock_check=True
-    #     )
-    #     if not __flag: return data
-    #
-    #     del model["md5"]
-    #     if model.get("key"): del model["key"]
-    #     model["update_rtx"] = rtx_id
-    #     model["update_time"] = get_now()
-    #     for k, v in model.items():
-    #         setattr(data, k, v)
-    #     await self.tool_office_pdf_curd.update(db=self.db, model=data)
-    #     return SuccessStatus()
-    #
-    # async def delete_(self, rtx_id: str, md5: str) -> Status:
-    #     __flag, data = await self.__valid_model_by_md5_or_key(
-    #         query_id=md5, status_check=True, response_type="model", query_type="md5", lock_check=False
-    #     )
-    #     if not __flag: return data
-    #
-    #     setattr(data, "status", True)
-    #     setattr(data, "delete_rtx", rtx_id)
-    #     setattr(data, "delete_time", get_now())
-    #     await self.tool_office_pdf_curd.update(db=self.db, model=data)
-    #     return SuccessStatus()
-    #
-    # async def batch_delete(self, rtx_id: str, md5_list: List) -> Status:
-    #     query_count: int = await self.tool_office_pdf_curd.count_by_md5_list(db=self.db, md5_list=md5_list)
-    #     if not query_count:
-    #         return FailureStatus(code=status_code.CODE_501_DATA_NOT_EXIST)
-    #     request_count: int = len(md5_list)
-    #     await self.tool_office_pdf_curd.batch_soft_delete_update(db=self.db, md5_list=md5_list, rtx_id=rtx_id)
-    #     return SuccessStatus() if query_count == request_count \
-    #         else FailureStatus(code=status_code.CODE_508_DATA_PART_DELETE,
-    #                            message=f"总数{request_count}，成功删除{query_count}，查询失败{request_count - query_count}")
-    #
-    # async def view(self, rtx_id: str, md5: str) -> Status:
-    #     __flag, data = await self.__valid_model_by_md5_or_key(
-    #         query_id=md5,
-    #         status_check=False,
-    #         response_type="dict",
-    #         query_type="md5",
-    #         fields=xtb_xtcs_view_fields,
-    #         lock_check=False
-    #     )
-    #     return SuccessStatus(data=data) if __flag else data
-    #
-    # async def download(self, params: dict) -> List:
-    #     models = await self.tool_office_pdf_curd.download(db=self.db, params=params)
-    #     data: List = list()
-    #     _id = 1
-    #     for u in models:
-    #         if not u: continue
-    #         _d = await model_converter_dict(model=u, fields=xtb_xtcs_download_fields)
-    #         _d["序号"] = _id
-    #         _id +=  1
-    #         data.append(_d)
-    #     return data
+
+    async def detail(self, rtx_id: Optional[str], md5: str) -> Status:
+        flag, data = await self.__valid_model_by_md5(
+            md5_id=md5, rtx_id=rtx_id, status_check=False, response_type="dict")
+        return SuccessStatus(data=self._merge_progress(data)) if flag else data
+
+    async def task(self, rtx_id: Optional[str], md5: str) -> Status:
+        return await self.detail(rtx_id=rtx_id, md5=md5)
+
+    @staticmethod
+    def _paths(task_id: str, date_dir: str, file_name: str) -> Tuple[Path, Path]:
+        store_dir = Path(store_cache) / date_dir
+        return store_dir / f"{task_id}.pdf", store_dir / f"{task_id}.docx"
+
+    async def _prepare_upload(
+            self,
+            rtx_id: str,
+            file: UploadFile,
+            password: Optional[str] = None,
+    ) -> Tuple[bool, Any]:
+        await self._ensure_limits()
+        file_name = getattr(file, "filename", "") or ""
+        if Path(file_name).suffix.lower() != ".pdf":
+            return False, FailureStatus(
+                code=status_code.CODE_454_REQUEST_FILE_NOT_SUPPORT.value,
+                message="仅支持.pdf格式文件",
+                data={"detail": {"code": Pdf2WordErrorCode.INVALID_PARAMETER, "field": "file"}},
+            )
+
+        now = datetime.now()
+        date_dir = get_now(format_="%Y%m%d")
+        task_id = generator_md5(v=f"{file_name}-{d2s(now)}-{rtx_id}-{uuid.uuid4().hex}")
+        source_path, output_path = self._paths(task_id, date_dir, file_name)
+        temp_source = source_path.with_name(f".{task_id}.upload.tmp")
+        source_path.parent.mkdir(parents=True, exist_ok=True)
+
+        digest = hashlib.md5()
+        file_size = 0
+        try:
+            with open(temp_source, "wb") as writer:
+                while chunk := await file.read(_READ_SIZE):
+                    file_size += len(chunk)
+                    if file_size > self.max_file_size:
+                        raise Pdf2WordError(
+                            Pdf2WordErrorCode.INVALID_PARAMETER,
+                            f"PDF文件超过大小限制（最多{self.max_file_size // (1024 * 1024)}MB）",
+                            {"fileSize": file_size, "maxFileSize": self.max_file_size},
+                        )
+                    digest.update(chunk)
+                    writer.write(chunk)
+            if file_size == 0:
+                raise Pdf2WordError(
+                    Pdf2WordErrorCode.INVALID_PARAMETER,
+                    "上传文件内容为空",
+                    {"fileSize": 0},
+                )
+            info: DocumentInfo = inspect_pdf(
+                temp_source,
+                password=password,
+                max_pages=self.max_pages,
+                min_text_chars=self.min_text_chars,
+            )
+            os.replace(temp_source, source_path)
+        except Pdf2WordError as error:
+            self._unlink(temp_source)
+            return False, self._failure(error)
+        except Exception as error:
+            self._unlink(temp_source)
+            return False, FailureStatus(
+                code=status_code.CODE_456_REQUEST_FILE_LOCAL_STORE_FAILURE.value,
+                message=f"文件本地存储失败：{error}",
+                data={"detail": {"code": Pdf2WordErrorCode.CONVERSION_FAILED, "error": str(error)}},
+            )
+
+        return True, {
+            "file_name": file_name,
+            "now": now,
+            "date_dir": date_dir,
+            "task_id": task_id,
+            "source_path": source_path,
+            "output_path": output_path,
+            "info": info,
+            "file_size": file_size,
+            "digest": digest,
+        }
+
+    async def _create_task_row(
+            self,
+            rtx_id: str,
+            payload: Dict,
+            options: ConversionOptions,
+            transfer: str,
+    ) -> Tuple[bool, Any]:
+        task_id = payload["task_id"]
+        source_path = payload["source_path"]
+        output_path = payload["output_path"]
+        try:
+            model: ToolOfficePdfModel = await self.tool_office_pdf_curd.new_model()
+            file_name = payload["file_name"]
+            model.md5 = task_id
+            model.name = Path(file_name).name[:100]
+            model.store_name = f"{payload['date_dir']}/{source_path.name}"
+            model.transfer_name = f"{Path(file_name).stem[:80]}.docx"
+            model.transfer_time = None
+            model.local_url = str(source_path)[:130]
+            model.store_url = f"/api/download/{task_id}?kind=source"
+            model.transfer_url = f"/api/download/{task_id}"
+            model.mode = options.mode
+            model.start = options.start
+            model.end = options.end
+            model.pages = ",".join(str(page) for page in options.pages) if options.pages else ""
+            model.transfer = transfer
+            model.progress = 0
+            model.error_code = None
+            model.error_message = None
+            model.error_detail = None
+            model.page_count = payload["info"].page_count
+            model.file_size = payload["file_size"]
+            model.source_md5 = payload["digest"].hexdigest()
+            model.create_rtx = rtx_id
+            model.create_time = payload["now"]
+            model.status = False
+            await self.tool_office_pdf_curd.add(db=self.db, model=model)
+            # Commit before responding so an immediate task-status poll sees the row.
+            await self.db.commit()
+            return True, None
+        except Exception as error:
+            self._unlink(source_path)
+            self._unlink(output_path)
+            return False, FailureStatus(
+                code=status_code.CODE_462_REQUEST_FILE_STORE_DB_FAILURE.value,
+                message=f"转换任务记录创建失败：{error}",
+                data={"detail": {"code": Pdf2WordErrorCode.CONVERSION_FAILED, "error": str(error)}},
+            )
+
+    async def convert(
+            self,
+            rtx_id: str,
+            file: UploadFile,
+            password: Optional[str] = None,
+            mode: bool = True,
+            start: Optional[int] = None,
+            end: Optional[int] = None,
+            pages: Optional[str] = None,
+    ) -> Status:
+        await self._ensure_limits()
+        try:
+            options = ConversionOptions(
+                mode=bool(mode),
+                start=start,
+                end=end,
+                pages=parse_pages(pages),
+                password=password or None,
+                timeout=self.timeout,
+            )
+            options.validate()
+        except Pdf2WordError as error:
+            return self._failure(error)
+
+        ok, payload = await self._prepare_upload(rtx_id=rtx_id, file=file, password=options.password)
+        if not ok:
+            return payload
+        ok, failure = await self._create_task_row(
+            rtx_id=rtx_id, payload=payload, options=options, transfer="pending")
+        if not ok:
+            return failure
+
+        task_id = payload["task_id"]
+        pdf2word_task_progress.start(task_id)
+        asyncio.create_task(self._run_conversion(
+            task_id=task_id,
+            source_path=payload["source_path"],
+            output_path=payload["output_path"],
+            options=options,
+        ))
+        return SuccessStatus(data={
+            "taskId": task_id,
+            "md5": task_id,
+            "transfer": "pending",
+            "progress": 0,
+            "pageCount": payload["info"].page_count,
+            "fileSize": payload["file_size"],
+        })
+
+    async def upload_pending(self, rtx_id: str, file_: UploadFile) -> Status:
+        """Upload a PDF through the generic upload dialog without converting it yet."""
+        ok, payload = await self._prepare_upload(rtx_id=rtx_id, file=file_, password=None)
+        if not ok:
+            return payload
+        ok, failure = await self._create_task_row(
+            rtx_id=rtx_id,
+            payload=payload,
+            options=ConversionOptions(mode=True, timeout=self.timeout),
+            transfer="configuring",
+        )
+        if not ok:
+            return failure
+
+        task_id = payload["task_id"]
+        pdf2word_task_progress.start(task_id)
+        pdf2word_task_progress.update(
+            task_id, transfer="configuring", progress=0, message="等待配置转换页码")
+        return SuccessStatus(data={
+            "taskId": task_id,
+            "md5": task_id,
+            "transfer": "configuring",
+            "progress": 0,
+            "pageCount": payload["info"].page_count,
+            "fileSize": payload["file_size"],
+        })
+
+    async def configure(self, rtx_id: str, params: Dict) -> Status:
+        """Save per-file conversion settings without starting the task."""
+        await self._ensure_limits()
+        md5 = params.get("md5")
+        flag, model = await self.__valid_model_by_md5(
+            md5_id=md5, rtx_id=rtx_id, status_check=True, response_type="model")
+        if not flag:
+            return model
+
+        if getattr(model, "transfer", "configuring") not in ("configuring", "pending", "failed"):
+            return FailureStatus(
+                code=status_code.CODE_503_DATA_DELETE_NOT_EDIT.value,
+                message="当前任务状态不允许修改配置",
+                data={"detail": {"code": Pdf2WordErrorCode.INVALID_PARAMETER, "taskId": md5}},
+            )
+
+        saved = self._model_options(model)
+        mode = bool(params["mode"]) if params.get("mode") is not None else saved["mode"]
+        if mode:
+            start = params.get("start") if "start" in params else saved["start"]
+            end = params.get("end") if "end" in params else saved["end"]
+            pages_value = ""
+        else:
+            start = end = None
+            pages_value = params.get("pages") if "pages" in params else saved["pages"]
+            if not pages_value:
+                return self._failure(Pdf2WordError(
+                    Pdf2WordErrorCode.INVALID_PARAMETER,
+                    "请填写需要转换的页码，例如 1,3-5",
+                    {"field": "pages"},
+                ))
+
+        try:
+            options = ConversionOptions(
+                mode=mode,
+                start=start,
+                end=end,
+                pages=parse_pages(pages_value),
+                password=None,
+                timeout=self.timeout,
+            )
+            options.validate()
+        except Pdf2WordError as error:
+            return self._failure(error)
+
+        range_failure = self._validate_page_range(
+            options, getattr(model, "page_count", None))
+        if range_failure:
+            return range_failure
+
+        now = datetime.now()
+        model.mode = options.mode
+        model.start = options.start
+        model.end = options.end
+        model.pages = ",".join(str(page) for page in options.pages) if options.pages else ""
+        model.update_rtx = rtx_id
+        model.update_time = now
+        await self.tool_office_pdf_curd.update(db=self.db, model=model)
+        await self.db.commit()
+
+        if getattr(model, "transfer", "") == "configuring":
+            pdf2word_task_progress.update(
+                str(md5), transfer="configuring", progress=0, message="配置已保存，等待开始转换")
+        return SuccessStatus(data={
+            "taskId": md5,
+            "md5": md5,
+            "mode": options.mode,
+            "start": options.start,
+            "end": options.end,
+            "pages": model.pages,
+        })
+
+    async def start(self, rtx_id: str, params: Dict) -> Status:
+        """Start conversion for a task, using saved settings when omitted."""
+        await self._ensure_limits()
+        md5 = params.get("md5")
+        flag, model = await self.__valid_model_by_md5(
+            md5_id=md5, rtx_id=rtx_id, status_check=True, response_type="model")
+        if not flag:
+            return model
+
+        if getattr(model, "transfer", "pending") not in ("configuring", "pending", "failed"):
+            return FailureStatus(
+                code=status_code.CODE_503_DATA_DELETE_NOT_EDIT.value,
+                message="当前任务状态不允许启动转换",
+                data={"detail": {"code": Pdf2WordErrorCode.INVALID_PARAMETER, "taskId": md5}},
+            )
+
+        saved = self._model_options(model)
+        requested_mode = params.get("mode")
+        mode = bool(requested_mode) if requested_mode is not None else saved["mode"]
+        if mode:
+            start = params.get("start") if params.get("start") is not None else saved["start"]
+            end = params.get("end") if params.get("end") is not None else saved["end"]
+            pages_value = None
+        else:
+            start = end = None
+            pages_value = params.get("pages") or saved["pages"]
+
+        try:
+            options = ConversionOptions(
+                mode=mode,
+                start=start,
+                end=end,
+                pages=parse_pages(pages_value),
+                password=params.get("password") or None,
+                timeout=self.timeout,
+            )
+            options.validate()
+        except Pdf2WordError as error:
+            return self._failure(error)
+
+        range_failure = self._validate_page_range(
+            options, getattr(model, "page_count", None))
+        if range_failure:
+            return range_failure
+
+        raw_path = getattr(model, "local_url", "")
+        source_path = Path(str(raw_path)).with_suffix(".pdf") if raw_path else None
+        if not source_path or not source_path.is_file():
+            create_time = getattr(model, "create_time", None)
+            date_dir = create_time.strftime("%Y%m%d") if isinstance(create_time, datetime) \
+                else get_now(format_="%Y%m%d")
+            source_path, output_path = self._paths(md5, date_dir, "")
+        else:
+            output_path = source_path.with_suffix(".docx")
+        if not source_path.is_file():
+            return FailureStatus(code=status_code.CODE_451_REQUEST_FILE_NOT_EXIST.value)
+
+        now = datetime.now()
+        model.mode = options.mode
+        model.start = options.start
+        model.end = options.end
+        model.pages = ",".join(str(page) for page in options.pages) if options.pages else ""
+        model.transfer = "pending"
+        model.progress = 0
+        model.error_code = None
+        model.error_message = None
+        model.error_detail = None
+        model.update_rtx = rtx_id
+        model.update_time = now
+        await self.tool_office_pdf_curd.update(db=self.db, model=model)
+        await self.db.commit()
+
+        pdf2word_task_progress.start(md5)
+        asyncio.create_task(self._run_conversion(
+            task_id=md5,
+            source_path=source_path,
+            output_path=output_path,
+            options=options,
+        ))
+        return SuccessStatus(data={
+            "taskId": md5,
+            "md5": md5,
+            "transfer": "pending",
+            "progress": 0,
+        })
+
+    async def _update_task_row(self, task_id: str, **changes: Any) -> None:
+        async with get_session_context() as db:
+            curd = ToolOfficePdfCurd()
+            model = await curd.get_by_md5(db=db, md5=task_id, include_deleted=True)
+            if not model:
+                return
+            for key, value in changes.items():
+                if hasattr(model, key):
+                    setattr(model, key, value)
+            await curd.update(db=db, model=model)
+            await db.commit()
+
+    async def _run_conversion(
+            self,
+            task_id: str,
+            source_path: Path,
+            output_path: Path,
+            options: ConversionOptions,
+    ) -> None:
+        await self._ensure_limits()
+        pdf2word_task_progress.update(
+            task_id, transfer="processing", progress=10, message="正在转换文档")
+        try:
+            await self._update_task_row(
+                task_id,
+                transfer="processing",
+                progress=10,
+                error_code=None,
+                error_message=None,
+                error_detail=None,
+            )
+        except Exception:
+            pass
+
+        def report(percent: int, message: str) -> None:
+            pdf2word_task_progress.update(task_id, progress=percent, message=message)
+
+        try:
+            await convert_async(
+                pdf_path=source_path,
+                output_path=output_path,
+                options=options,
+                progress_callback=report,
+                max_pages=self.max_pages,
+                min_text_chars=self.min_text_chars,
+            )
+            finished_at = datetime.now()
+            await self._update_task_row(
+                task_id,
+                transfer="succeeded",
+                progress=100,
+                transfer_time=finished_at,
+                update_time=finished_at,
+                error_code=None,
+                error_message=None,
+                error_detail=None,
+            )
+            pdf2word_task_progress.update(
+                task_id, transfer="succeeded", progress=100, message="转换完成")
+        except Exception as error:
+            self._unlink(output_path)
+            if isinstance(error, Pdf2WordError):
+                failure = error
+            else:
+                failure = Pdf2WordError(
+                    code=Pdf2WordErrorCode.CONVERSION_FAILED,
+                    message="PDF转Word失败",
+                    detail={"type": type(error).__name__, "error": str(error)},
+                )
+            detail = failure.to_dict()
+            try:
+                await self._update_task_row(
+                    task_id,
+                    transfer="failed",
+                    transfer_time=None,
+                    error_code=failure.code,
+                    error_message=failure.message,
+                    error_detail=json.dumps(failure.detail, ensure_ascii=False),
+                    update_time=datetime.now(),
+                )
+            except Exception:
+                pass
+            pdf2word_task_progress.update(
+                task_id,
+                transfer="failed",
+                progress=0,
+                message=failure.message,
+                error=detail,
+            )
+
+    @staticmethod
+    def _unlink(path: str | Path | None) -> None:
+        if not path:
+            return
+        try:
+            candidate = Path(str(path))
+            if candidate.is_file():
+                candidate.unlink()
+        except OSError:
+            pass
+
+    async def download_result(
+            self,
+            rtx_id: Optional[str],
+            md5: str,
+            kind: Literal["docx", "source"] = "docx",
+    ) -> Tuple[bool, Any]:
+        flag, model = await self.__valid_model_by_md5(
+            md5_id=md5, rtx_id=rtx_id, status_check=False, response_type="model")
+        if not flag:
+            return False, model
+
+        if kind == "docx" and getattr(model, "transfer", "") != "succeeded":
+            return False, FailureStatus(
+                code=status_code.CODE_451_REQUEST_FILE_NOT_EXIST.value,
+                message="转换尚未完成，暂无可下载文件",
+                data={"detail": {"code": Pdf2WordErrorCode.FILE_NOT_FOUND, "taskId": md5}},
+            )
+
+        raw_path = getattr(model, "local_url", "")
+        if not raw_path:
+            return False, FailureStatus(code=status_code.CODE_451_REQUEST_FILE_NOT_EXIST.value)
+        source_file = Path(str(raw_path)).with_suffix(".pdf")
+        target = source_file if kind == "source" else source_file.with_suffix(".docx")
+        if not target.is_file():
+            create_time = getattr(model, "create_time", None)
+            date_dir = create_time.strftime("%Y%m%d") if isinstance(create_time, datetime) \
+                else get_now(format_="%Y%m%d")
+            fallback_source, fallback_docx = self._paths(md5, date_dir, "")
+            target = fallback_source if kind == "source" else fallback_docx
+        if not Path(target).is_file():
+            return False, FailureStatus(
+                code=status_code.CODE_451_REQUEST_FILE_NOT_EXIST.value,
+                message="文件已被清理或不存在",
+                data={"detail": {"code": Pdf2WordErrorCode.FILE_NOT_FOUND, "taskId": md5}},
+            )
+
+        download_name = getattr(model, "transfer_name", None) if kind == "docx" \
+            else getattr(model, "name", None)
+        download_name = str(download_name or f"{md5}.{'docx' if kind == 'docx' else 'pdf'}")
+        return True, (str(target), download_name)
+
+    async def delete_soft(self, rtx_id: Optional[str], md5: str) -> Status:
+        flag, model = await self.__valid_model_by_md5(
+            md5_id=md5, rtx_id=rtx_id, status_check=True, response_type="model")
+        if not flag:
+            return model
+
+        now = datetime.now()
+        model.status = True
+        model.delete_rtx = rtx_id
+        model.delete_time = now
+        model.update_rtx = rtx_id
+        model.update_time = now
+        await self.tool_office_pdf_curd.update(db=self.db, model=model)
+        await self.db.commit()
+        pdf2word_task_progress.discard(md5)
+        self._unlink(getattr(model, "local_url", None))
+        source, output = self._paths(md5, d2s(now, "%Y%m%d"), "")
+        self._unlink(source)
+        self._unlink(output)
+        return SuccessStatus()
+
+    async def batch_delete_soft(self, rtx_id: Optional[str], md5_list: List[str]) -> Status:
+        if not md5_list:
+            return FailureStatus(code=status_code.CODE_400_REQUEST_PARAMETER_MISS.value)
+        query_count: int = await self.tool_office_pdf_curd.count_by_md5_list(
+            db=self.db, md5_list=md5_list, rtx_id=rtx_id)
+        if not query_count:
+            return FailureStatus(code=status_code.CODE_501_DATA_NOT_EXIST.value)
+
+        await self.tool_office_pdf_curd.batch_soft_delete_update(
+            db=self.db, md5_list=md5_list, rtx_id=rtx_id or "", owner_rtx=rtx_id)
+        await self.db.commit()
+        for md5 in md5_list:
+            pdf2word_task_progress.discard(md5)
+            source, output = self._paths(md5, get_now(format_="%Y%m%d"), "")
+            self._unlink(source)
+            self._unlink(output)
+        request_count = len(set(md5_list))
+        return SuccessStatus() if query_count == request_count else FailureStatus(
+            code=status_code.CODE_508_DATA_PART_DELETE.value,
+            message=f"总数{request_count}，成功删除{query_count}，查询失败{request_count - query_count}",
+        )
+
+    async def download_list(self, rtx_id: Optional[str], params: Dict) -> List:
+        models = await self.tool_office_pdf_curd.download(
+            db=self.db, params=params, rtx_id=rtx_id)
+        return [await model_converter_dict(
+            model=model,
+            fields=tool_office_pdf2word_list_fields,
+            default_value="",
+        ) for model in models if model]

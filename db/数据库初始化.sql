@@ -279,25 +279,27 @@ insert into xtb_xtcs(`key`, `md5`, `remark`, `value`, `type`, `create_rtx`, `loc
 ('USER-IMPORT-URL', '8c303643ae592c91ed5a7c45cd030fc1', '用户管理：上传默认模板URL地址', 'http://2lstore.pygo.space/templates/系统用户批量导入模板V1.0.xlsx',  'FILE', 'admin', False, False, 5),
 ('UPLOAD-FILE-MAX', '19a7fd901645cd10a0de9b495d1f6088', '文件上传最大文件数量', '15', 'VALUE', 'admin', False, False, 6),
 ('UPLOAD-AVATAR-SIZE-MAX', 'a1b2c3d4e5f6g7h8i9j0k1l2m3n4o5p6', '图片上传大小（单位：MB）', '5', 'VALUE', 'admin', False, False, 7),
-('UPLOAD-FILE-SIZE-MAX', 'f9e8d7c6b5a4s3d2f1g0h9j8k7l6m5n4', '文件上传大小（单位：MB）', '10', 'VALUE', 'admin', False, False, 8),
-('SYSTEM-TITLE', '1700a58b93fe99d9edf8eec318737f1e', '系统登录页信息展示：系统标题', '智行工具平台', 'VALUE', 'admin', False, False, 9),
-('SYSTEM-VERSION', '7bf8a92528d9e53f020bb24d80bfb967', '系统登录页信息展示：系统版本', '1.1.2', 'VALUE', 'admin', False, False, 10),
-('SYSTEM-FEATURE', 'c827459d2ee5da92adfd826355588039', '系统登录页信息展示：系统特色', '定制化 / 高性能 / 精优雅 / 智运营', 'VALUE', 'admin', False, False, 11),
-('SYSTEM-SUMMARY', 'b48ef16d13363753454a38b1ccf255a4', '系统登录页信息展示：系统简述', '智慧前行，合适的工具能让复杂变简单、让重复变高效。总有一款，让工作更轻松，助你提质增效，把时间留给更有价值的事。', 'VALUE', 'admin', False, False, 12),
-('SYSTEM-FAVICON-ICON', '1891ea86f89e5c9de43d7ffb64376409', '系统FAVICON图标文件配置：缩略图ICO格式', 'http://2lstore.pygo.space/templates/logo_z.ico', 'FILE', 'admin', False, False, 13),
-('SYSTEM-LOGO-ICON', 'cac2fa999e2ed5057f28f2e979b52f28', '系统LOGO图标文件配置：建议无背景图片PNG', 'http://2lstore.pygo.space/templates/logo_z.png', 'FILE', 'admin', False, False, 14),
-('SYSTEM-LOADING-ICON', '47b4c3a1ad843329bd29ae81ad1cbfb3', '系统刷新图标文件配置：建议使用阿里矢量图标库（https://www.iconfont.cn/）', 'http://2lstore.pygo.space/templates/loading-hamburger.png', 'FILE', 'admin', False, False, 15),
-('HOME-TIP-MORNING', '16d037c51df631d8c4260f04bdbee199', '系统登录温馨提示：凌晨6点～中午12点', '希望您有一个元气满满的早晨，充满动力地开始新的一天，加油哦！', 'VALUE', 'admin', False, False, 16),
-('HOME-TIP-NOON', 'a6856a3069a3fcb0201dd43a8cc382f0', '系统登录温馨提示：中午12点～下午14点', '忙碌了一上午，确实应该适当休息一下，记得按时吃午饭，补充能量才能更好地完成下午的工作！', 'VALUE', 'admin', False, False, 17),
-('HOME-TIP-AFTERNOON', 'a262837654996d535aa3f3790a6eba4f', '系统登录温馨提示：下午14点～下午18点', '下午是继续推进各项任务的好时间，保持专注和效率，希望您能够保持良好的状态，顺利完成每一天的目标！', 'VALUE', 'admin', False, False, 18),
-('HOME-TIP-NIGHT', '2cb3bb4adb5d010267204a7effd2c8da', '系统登录温馨提示：下午18点～凌晨6点', '一天的努力即将结束，回顾今天的成就，为明天做好准备。别忘了放松一下自己，享受美好的夜晚时光，睡觉要有好梦。', 'VALUE', 'admin', False, False, 19),
-('AVATAR-ROW-COUNT', '8f14e45fceea167a5a36dedd4bea2543', '用户头像列表每页显示数量', '6', 'VALUE', 'admin', False, False, 20),
-('SALARY-DTALK-FILE-URL', 'e10adc3949ba59abbe56e057f20f883e', '钉钉通知模板下载', 'http://2lstore.pygo.space/2templates/钉钉消息通知模板V1.0.xlsx', 'FILE', 'admin', False, False, 21),
-('SALARY-QYWX-FILE-URL', '25f9e794323b453885f5181f1b624d0b', '企业微信通知模板下载', 'http://2lstore.pygo.space/templates/企业微信消息通知模板V1.0.xlsx', 'FILE', 'admin', False, False, 22),
-('SALARY-EMAIL-FILE-URL', '7d0ac92c56361949d099dd9337c975e7', '邮箱通知模板下载', 'http://2lstore.pygo.space/templates/邮件消息通知模板V1.0.xlsx', 'FILE', 'admin', False, False, 23),
-('SALARY-DTALK-ROBOT', '7df424f3c47c469c8bece5ccd7b89ed6', '钉钉机器人配置说明手册', 'https://open.dingtalk.com/document/dingstart/configure-the-robot-application', 'VALUE', 'admin', False, False, 24),
-('SALARY-QYWX-ROBOT', '046eb386e00548e29bc67bc20702d520', '企业微信机器人配置说明手册', 'https://developer.work.weixin.qq.com/document/path/101805', 'VALUE', 'admin', False, False, 25),
-('SALARY-EMAIL-SERVICE', '51cb01c74b7abcf24c78aa31fc5656b4', '邮箱服务器配置说明手册', 'https://mail.163.com/mailhelp/client.htm', 'VALUE', 'admin', False, False, 26);
+('UPLOAD-FILE-SIZE-MAX', 'f9e8d7c6b5a4s3d2f1g0h9j8k7l6m5n4', '文件上传大小（单位：MB）', '50', 'VALUE', 'admin', False, False, 8),
+('UPLOAD-PDF-PAGE-MAX', '13fb6fd059783f4992a6e178e09218cb', 'PDF文件上传最大页数', '500', 'VALUE', 'admin', False, False, 9),
+('SYSTEM-TITLE', '1700a58b93fe99d9edf8eec318737f1e', '系统登录页信息展示：系统标题', '智行工具平台', 'VALUE', 'admin', False, False, 10),
+('SYSTEM-VERSION', '7bf8a92528d9e53f020bb24d80bfb967', '系统登录页信息展示：系统版本', '1.1.2', 'VALUE', 'admin', False, False, 11),
+('SYSTEM-FEATURE', 'c827459d2ee5da92adfd826355588039', '系统登录页信息展示：系统特色', '定制化 / 高性能 / 精优雅 / 智运营', 'VALUE', 'admin', False, False, 12),
+('SYSTEM-SUMMARY', 'b48ef16d13363753454a38b1ccf255a4', '系统登录页信息展示：系统简述', '智慧前行，合适的工具能让复杂变简单、让重复变高效。总有一款，让工作更轻松，助你提质增效，把时间留给更有价值的事。', 'VALUE', 'admin', False, False, 13),
+('SYSTEM-FAVICON-ICON', '1891ea86f89e5c9de43d7ffb64376409', '系统FAVICON图标文件配置：缩略图ICO格式', 'http://2lstore.pygo.space/templates/logo_z.ico', 'FILE', 'admin', False, False, 14),
+('SYSTEM-LOGO-ICON', 'cac2fa999e2ed5057f28f2e979b52f28', '系统LOGO图标文件配置：建议无背景图片PNG', 'http://2lstore.pygo.space/templates/logo_z.png', 'FILE', 'admin', False, False, 15),
+('SYSTEM-LOADING-ICON', '47b4c3a1ad843329bd29ae81ad1cbfb3', '系统刷新图标文件配置：建议使用阿里矢量图标库（https://www.iconfont.cn/）', 'http://2lstore.pygo.space/templates/loading-hamburger.png', 'FILE', 'admin', False, False, 16),
+('HOME-TIP-MORNING', '16d037c51df631d8c4260f04bdbee199', '系统登录温馨提示：凌晨6点～中午12点', '希望您有一个元气满满的早晨，充满动力地开始新的一天，加油哦！', 'VALUE', 'admin', False, False, 17),
+('HOME-TIP-NOON', 'a6856a3069a3fcb0201dd43a8cc382f0', '系统登录温馨提示：中午12点～下午14点', '忙碌了一上午，确实应该适当休息一下，记得按时吃午饭，补充能量才能更好地完成下午的工作！', 'VALUE', 'admin', False, False, 18),
+('HOME-TIP-AFTERNOON', 'a262837654996d535aa3f3790a6eba4f', '系统登录温馨提示：下午14点～下午18点', '下午是继续推进各项任务的好时间，保持专注和效率，希望您能够保持良好的状态，顺利完成每一天的目标！', 'VALUE', 'admin', False, False, 19),
+('HOME-TIP-NIGHT', '2cb3bb4adb5d010267204a7effd2c8da', '系统登录温馨提示：下午18点～凌晨6点', '一天的努力即将结束，回顾今天的成就，为明天做好准备。别忘了放松一下自己，享受美好的夜晚时光，睡觉要有好梦。', 'VALUE', 'admin', False, False, 20),
+('AVATAR-ROW-COUNT', '8f14e45fceea167a5a36dedd4bea2543', '用户头像列表每页显示数量', '6', 'VALUE', 'admin', False, False, 21),
+('SALARY-DTALK-FILE-URL', 'e10adc3949ba59abbe56e057f20f883e', '钉钉通知模板下载', 'http://2lstore.pygo.space/2templates/钉钉消息通知模板V1.0.xlsx', 'FILE', 'admin', False, False, 22),
+('SALARY-QYWX-FILE-URL', '25f9e794323b453885f5181f1b624d0b', '企业微信通知模板下载', 'http://2lstore.pygo.space/templates/企业微信消息通知模板V1.0.xlsx', 'FILE', 'admin', False, False, 23),
+('SALARY-EMAIL-FILE-URL', '7d0ac92c56361949d099dd9337c975e7', '邮箱通知模板下载', 'http://2lstore.pygo.space/templates/邮件消息通知模板V1.0.xlsx', 'FILE', 'admin', False, False, 24),
+('SALARY-DTALK-ROBOT', '7df424f3c47c469c8bece5ccd7b89ed6', '钉钉机器人配置说明手册', 'https://open.dingtalk.com/document/dingstart/configure-the-robot-application', 'VALUE', 'admin', False, False, 25),
+('SALARY-QYWX-ROBOT', '046eb386e00548e29bc67bc20702d520', '企业微信机器人配置说明手册', 'https://developer.work.weixin.qq.com/document/path/101805', 'VALUE', 'admin', False, False, 26),
+('SALARY-EMAIL-SERVICE', '51cb01c74b7abcf24c78aa31fc5656b4', '邮箱服务器配置说明手册', 'https://mail.163.com/mailhelp/client.htm', 'VALUE', 'admin', False, False, 27),
+('PDF-TO-WORD-TIMEOUT', '47633d2727c83cae1c514daa87b9bdbf', 'PDF转WORD设置超时时长（单位：秒）', '300', 'VALUE', 'admin', False, False, 28);
 -- = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = =
 -- CSB_ENUM_EKY 枚举Key表
 -- create table && index
@@ -325,21 +327,23 @@ delete from csb_enum_key;
 
 insert into csb_enum_key(`key`, `md5`, `value`, `lock`, `status`, `create_rtx`, `order_id`) VALUES
 ('bool-type', '5886ecb16dfd303f97ef685f943f4735', '布尔', False, False, 'admin', 1),
-('sex-type', 'ce765ac3af6fc7823db049d70b3aa33d', '性别', False, False, 'admin', 2),
-('download-select', 'ccf0ffc2e43a2bc62cb89b69834ad0ce', '表格下载方式', False, False, 'admin', 3),
-('download-format', '894b127df244af241341d04ae290fdcf', '表格下载格式', False, False, 'admin', 4),
-('menu-type', 'e32c70446571ce05a25702889c56cbac', '菜单类型', False, False, 'admin', 5),
-('menu-level', 'cde5d071f0b5bbb56033121304b6604a', '菜单级别', False, False, 'admin', 6),
-('api-type', 'ddf8dac28ba9f6a1d86d2b79b6e9cbe9', '请求类型', False, False, 'admin', 7),
-('task-status', 'a4115b287aab1804586eb9390841ab6b', '任务状态', False, False, 'admin', 8),
-('xtbb-field-fixed', '3f9a8c2b7e1d4f6a5c8e2b9d7a3f1c4e', '报表字段固定状态', False, False, 'admin', 9),
-('xtbb-field-type', 'a7d2f9e4c1b8a3d6f5e2c9b7a4d1f8e3', '报表字段类型', False, False, 'admin', 10),
-('xtbb-field-align', 'e3b0c44298fc1c149afbf4c8996fb924', '报表字段对齐方式', False, False, 'admin', 11),
-('avatar-type', '7f3a9c2e1b8d4f6a0c5e9b2d7a1f3c8e', '头像类型', False, False, 'admin', 12),
-('xtcs-type', '8621ffdbc5698829397d97767ac13db3', '系统参数类型', False, False, 'admin', 13),
-('redis-match', 'f4722fc556c2837ca6afc1f5aeb380a7', 'Redis缓存匹配方式', False, False, 'admin', 14),
-('salary-title-level', 'dc749f934e65c1ab58c8f0156f78f19a', '工资消息标题级别', False, False, 'admin', 15),
-('salary-table-direction', '2f76dca0bd2c77f765ec8fead2b363f9', '工资消息表格方向', False, False, 'admin', 16);
+('xtcs-class', 'e7417255d51734f70887edc40b0109d9', '系统参数分类', False, False, 'admin', 2),
+('xtcs-type', '8621ffdbc5698829397d97767ac13db3', '系统参数类型', False, False, 'admin', 3),
+('xtbb-field-fixed', '3f9a8c2b7e1d4f6a5c8e2b9d7a3f1c4e', '报表字段固定状态', False, False, 'admin', 4),
+('xtbb-field-type', 'a7d2f9e4c1b8a3d6f5e2c9b7a4d1f8e3', '报表字段类型', False, False, 'admin', 5),
+('xtbb-field-align', 'e3b0c44298fc1c149afbf4c8996fb924', '报表字段对齐方式', False, False, 'admin', 6),
+('download-select', 'ccf0ffc2e43a2bc62cb89b69834ad0ce', '表格下载方式', False, False, 'admin', 7),
+('download-format', '894b127df244af241341d04ae290fdcf', '表格下载格式', False, False, 'admin', 8),
+('menu-type', 'e32c70446571ce05a25702889c56cbac', '菜单类型', False, False, 'admin', 9),
+('menu-level', 'cde5d071f0b5bbb56033121304b6604a', '菜单级别', False, False, 'admin', 10),
+('api-type', 'ddf8dac28ba9f6a1d86d2b79b6e9cbe9', '请求类型', False, False, 'admin', 11),
+('task-status', 'a4115b287aab1804586eb9390841ab6b', '任务状态', False, False, 'admin', 12),
+('sex-type', 'ce765ac3af6fc7823db049d70b3aa33d', '用户性别', False, False, 'admin', 13),
+('avatar-type', '7f3a9c2e1b8d4f6a0c5e9b2d7a1f3c8e', '头像类别', False, False, 'admin', 14),
+('redis-match', 'f4722fc556c2837ca6afc1f5aeb380a7', 'Redis缓存匹配方式', False, False, 'admin', 15),
+('salary-title-level', 'dc749f934e65c1ab58c8f0156f78f19a', '工资消息标题级别', False, False, 'admin', 16),
+('salary-table-direction', '2f76dca0bd2c77f765ec8fead2b363f9', '工资消息表格方向', False, False, 'admin', 17);
+
 
 -- CSB_ENUM_VALUE枚举 Value表
 -- create table && index
@@ -370,6 +374,14 @@ delete from csb_enum_value;
 insert into csb_enum_value(`name`, `md5`, `key`, `value`, `remark`, `lock`, `status`, `create_rtx`, `order_id`) VALUES
 ('bool-type', '9a5f13cb385c7fa20c2242a657896aca', 'Y', '是', '布尔枚举值：YES', False, False, 'admin', 1),
 ('bool-type', '771e7a50ad44f434ef93958fb9a1a8aa', 'N', '否', '布尔枚举值：NO', False, False, 'admin', 2),
+('xtcs-class', '80e697a85b56222820b1a0b33901fa84 ', 'STRRER', '设置', '参数分类：设置模块', False, False, 'admin', 1),
+('xtcs-class', '1d1e7052c3707b3ebffe1e957027dcd8', 'SYSTEM', '系统', '参数分类：系统模块', False, False, 'admin', 2),
+('xtcs-class', 'ae078ea3790a8787cd099d52a7ac3b33', 'TOOL', '工具', '参数分类：工具模块', True, False, 'admin', 3),
+('xtcs-class', 'e5e7f7a389a541e7c4238332af056cc0', 'SALARY', '工资', '参数分类：工资模块', True, False, 'admin', 4),
+('xtcs-class', '8e44146b7f2feb562aba1d43bbf209df', 'FINANCE', '财务', '参数分类：财务模块', True, False, 'admin', 5),
+('xtcs-type', 'd8578edf8458ce06fbc5bb76a58c5ca4 ', 'VALUE', '值', '参数类型：值', False, False, 'admin', 1),
+('xtcs-type', '7d793037a0760186574b0282f2f435e7', 'FILE', '文件', '参数类型：文件', False, False, 'admin', 2),
+('xtcs-type', 'e10adc3949ba59abbe56e057f20f883e', 'OTHER', '其他', '参数类型：其他', True, False, 'admin', 3),
 ('sex-type', '228708a5966408d2dbd19f1976270223', 'NO', '保密', '性别枚举值：NO', False, False, 'admin', 1),
 ('sex-type', '63889cfb9d3cbe05d1bd2be5cc9953fd', 'M', '男', '性别枚举值：Male', False, False, 'admin', 2),
 ('sex-type', '1f856b81d54a3c3f966336f54f59576a', 'F', '女', '性别枚举值：Female', False, False, 'admin', 3),
@@ -433,9 +445,6 @@ insert into csb_enum_value(`name`, `md5`, `key`, `value`, `remark`, `lock`, `sta
 ('avatar-type', '6d7e8f901a2b3c4d5e6f708192a3b4c5', 'PLANT', '植物', '头像类别：植物花卉（花草、树木、多肉等）', False, False, 'admin', 12),
 ('avatar-type', '7e8f901a2b3c4d5e6f708192a3b4c5d6', 'VEHICLE', '交通工具', '头像类别：交通工具（汽车、飞机、船只等）', False, False, 'admin', 13),
 ('avatar-type', '3a4b5c6d7e8f901a2b3c4d5e6f708192', 'OTHER', '其他', '头像类别：其他未归类的头像', False, False, 'admin', 14),
-('xtcs-type', 'd8578edf8458ce06fbc5bb76a58c5ca4 ', 'VALUE', '值', '参数类型：值', False, False, 'admin', 1),
-('xtcs-type', '7d793037a0760186574b0282f2f435e7', 'FILE', '文件', '参数类型：文件', False, False, 'admin', 2),
-('xtcs-type', 'e10adc3949ba59abbe56e057f20f883e', 'OTHER', '其他', '参数类型：其他', True, False, 'admin', 3),
 ('redis-match', '65ced1c77e36284d24f838579921a53c', 'prefix', '前缀匹配', '按key前缀匹配', FALSE, FALSE, 'admin', 1),
 ('redis-match', '1ceea6140924d190ba58018a092ec59f', 'pattern', '通配符匹配', '支持*和?通配符', FALSE, FALSE, 'admin', 2),
 ('redis-match', 'cfe5cfd0fd98921cbef328468d9bb35c', 'regex', '正则匹配', '按正则表达式匹配', FALSE, FALSE, 'admin', 3),
@@ -447,7 +456,6 @@ insert into csb_enum_value(`name`, `md5`, `key`, `value`, `remark`, `lock`, `sta
 ('salary-title-level', '94a8f883b70d6ee5001c205091b78eb7', '######', '六级标题', '工资模块标题级别：六级标题', FALSE, FALSE, 'admin', 6),
 ('salary-table-direction', '7d3196108431f4f33edb6c55bfff4c6f', 'ROW', '横向', '工资消息表格方向：横向展示', FALSE, FALSE, 'admin', 1),
 ('salary-table-direction', '447a81dd091a462687646fb6ff476239', 'COLUMN', '纵向', '工资消息表格方向：纵向展示', FALSE, FALSE, 'admin', 2);
-
 
 
 
@@ -1019,30 +1027,6 @@ CREATE TABLE `xtb_redis_rule`  (
     KEY `xtb_redis_rule_config_index` (`redis_md5`)
 ) COMMENT='系统表-Redis缓存清理规则表';
 -- = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = =
--- = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = =
--- = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = =
--- = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = =
--- = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = =
--- = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = =
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
--- = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = =
 -- PDF文件记录表
 -- create table
 DROP TABLES IF EXISTS `tool_office_pdf`;
@@ -1053,7 +1037,7 @@ CREATE TABLE `tool_office_pdf` (
     `store_name` varchar(100) COMMENT '文件存储名称',
     `transfer_name` varchar(100) COMMENT '文件转换store存储名称',
     `md5` varchar(64) NOT NULL COMMENT '唯一标识：MD5-ID',
-    `transfer` bool DEFAULT False COMMENT '转换状态',
+    `transfer` varchar(20) DEFAULT 'pending' COMMENT '转换任务状态：configuring/pending/processing/succeeded/failed',
     `transfer_time` datetime COMMENT '转换时间',
     `local_url` varchar(130) COMMENT '文件本地资源路径（绝对路径）',
     `store_url` varchar(130) COMMENT '原始文件store对象存储资源路径（相对路径）',
@@ -1062,6 +1046,13 @@ CREATE TABLE `tool_office_pdf` (
     `start` int COMMENT '转换开始页',
     `end` int COMMENT '转换结束页',
     `pages` varchar(120) COMMENT '指定的转换页码，用英文,分割',
+    `progress` int DEFAULT 0 COMMENT '转换进度百分比',
+    `error_code` varchar(50) COMMENT '转换失败错误码',
+    `error_message` varchar(255) COMMENT '转换失败原因',
+    `error_detail` text COMMENT '转换失败结构化详情JSON',
+    `page_count` int COMMENT 'PDF页数',
+    `file_size` bigint COMMENT 'PDF文件大小（字节）',
+    `source_md5` varchar(64) COMMENT 'PDF文件内容MD5',
     `create_rtx` varchar(35) COMMENT '创建用户RTX-ID',
     `create_time` datetime default CURRENT_TIMESTAMP COMMENT '创建时间',
     `update_rtx` varchar(35) COMMENT '更新用户RTX-ID',
@@ -1074,5 +1065,30 @@ CREATE TABLE `tool_office_pdf` (
 ) COMMENT='PDF文件记录表';
 
 CREATE UNIQUE INDEX tool_office_pdf_index ON tool_office_pdf (`md5`);
+-- = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = =
+-- = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = =
+-- = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = =
+-- = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = =
+-- = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = =
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+-- = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = =
+
 
 -- = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = =

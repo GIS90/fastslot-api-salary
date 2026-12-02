@@ -253,7 +253,70 @@ _config = {
 原因是服务器带宽不够导致上传超时。
 
 
-> ## 7、联系方式
+> ## 7、PDF转Word模块
+
+### 数据库
+
+执行 `db/数据库初始化.sql` 可建新表；已有旧表则执行：
+
+```sql
+source db/migrations/20261201_pdf2word_task_fields.sql;
+```
+
+### 运行与配置
+
+依赖已在 `requirements.txt` 固定：`pdf2docx==0.5.13`、`pymupdf==1.28.2`、`python-docx==1.2.0`。
+
+```bash
+pip install -r requirements.txt
+uvicorn deploy:app --host 127.0.0.1 --port 8000
+```
+
+可通过环境变量覆盖限制：
+
+| 变量 | 默认值 | 说明 |
+| --- | --- | --- |
+| `PDF2WORD_MAX_FILE_SIZE` | `52428800` | 单文件最大字节数（50MB） |
+| `PDF2WORD_MAX_PAGES` | `200` | 最大页数 |
+| `PDF2WORD_TIMEOUT` | `300` | 单任务转换超时（秒） |
+| `PDF2WORD_MIN_TEXT_CHARS` | `1` | 判定存在文本层的最小字符数 |
+| `PDF2WORD_POLL_INTERVAL_MS` | `1500` | 前端轮询间隔下限（毫秒） |
+
+### API
+
+接口统一返回 `{code, message, data}`；转换失败时 `data.detail` 为 `{code, message, detail}` 结构。
+
+| 方法 | 路径 | 说明 |
+| --- | --- | --- |
+| `POST` | `/api/convert` | `multipart/form-data` 上传并创建异步任务，字段：`file`、`password`、`mode`、`start`、`end`、`pages` |
+| `GET` | `/api/tasks/{id}` | 查询任务状态与进度 |
+| `GET` | `/api/download/{id}` | 下载 DOCX；`?kind=source` 下载原始 PDF |
+| `GET` | `/tool/office/pdf2word.list` | 管理端列表（管理端页面使用） |
+| `GET` | `/tool/office/pdf2word.task` | 管理端任务进度 |
+| `DELETE` | `/tool/office/pdf2word.soft` | 单条软删除 |
+| `PUT` | `/tool/office/pdf2word.batch.soft` | 批量软删除 |
+| `POST` | `/tool/office/pdf2word.start` | 为已上传任务按文件配置页码并启动转换 |
+
+管理页使用通用 `/api/upload`（`upload_type=3`）上传PDF，此时只创建 `configuring` 状态任务；随后在列表操作列点击“配置并转换”，按文件设置密码、页码范围或指定页码，再调用 `/tool/office/pdf2word.start` 启动转换。`/api/convert` 仍可直接上传并立即转换单个文件。任务状态统一存储在 `tool_office_pdf.transfer` 字段，取值：`configuring/pending/processing/succeeded/failed`。
+
+页码为 1-based 且含首尾；`pages` 支持 `1,3-5`。`mode=true` 表示全部页或 `start/end` 范围，`mode=false` 表示按 `pages` 指定页。所有任务按 `create_rtx` 做行级隔离；管理员可查看全部。
+
+### 测试
+
+```bash
+python -m unittest discover -s tests -p "test_pdf2word_core.py" -v
+```
+
+### 已知限制
+
+- 仅处理带文本层的 PDF；扫描件返回 `PDF_SCANNED_UNSUPPORTED`，需先做 OCR。
+- 加密 PDF 必须提供密码；密码仅用于本次转换，不写入数据库或日志。
+- 转换在后台线程执行，API 超时会取消结果发布并清理临时文件，但底层线程可能仍短暂运行至自然结束。
+- `pdf2docx` 可还原字体样式/颜色、图片、表格、分栏和段落；标题需由字号/粗体推断。列表、超链接、页眉页脚及页码受库能力限制，部分版本不支持，无法保证完整还原。
+- 任务进度在进程内缓存，最终状态持久化到 MySQL；服务重启后仍可查询最终状态，但转换中的进度会丢失。
+
+
+> ## 8、联系方式
 
 * ***Github:*** https://github.com/GIS90
 * ***Email:*** gaoming971366@163.com

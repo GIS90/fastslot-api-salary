@@ -45,6 +45,7 @@ from deploy.schema.dao.xtb_user_avatar import XtbUserAvatarModel
 from deploy.service.salary.notify.dtalk import SalaryNotifyDtalkService
 from deploy.service.salary.notify.qywx import SalaryNotifyQywxService
 from deploy.service.salary.notify.email import SalaryNotifyEmailService
+from deploy.service.tool.office.pdf2word import ToolOfficePdf2WordService
 from deploy.delib.store_lib import QiNiuStoreLib
 from deploy.config import store_yun_access, store_yun_secret, store_yun_base, store_yun_space
 
@@ -83,6 +84,10 @@ class ApiUploadService:
             file_: UploadFile
             # response_type: Literal["status", "dict"] = "status",
     ) -> Status:
+        # 工具->文档工具->PDF转WORD：先创建待配置任务，页码在管理页按文件配置
+        if upload_type == str(FileTypeEnum.PDF.value):
+            return await ToolOfficePdf2WordService(db_connection=self.db).upload_pending(
+                rtx_id=rtx_id, file_=file_)
         # 工资->消息通知->钉钉绩效：上传后解析Excel并写入消息表
         if upload_type == str(FileTypeEnum.DINGTALK.value):
             return await SalaryNotifyDtalkService(db_connection=self.db).store_upload(

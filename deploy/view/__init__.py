@@ -35,7 +35,10 @@ from deploy.view.access import router as access_router
 from deploy.view.api import router as api_router
 
 # 工具模块
-from deploy.view.tool.office.pdf2word import router as tool_office_pdf2word
+from deploy.view.tool.office.pdf2word import (
+    router as tool_office_pdf2word,
+    spec_router as tool_office_pdf2word_spec,
+)
 # 系统模块
 from deploy.view.system.main.user import router as system_main_user_router
 from deploy.view.system.main.role import router as system_mian_role_router
@@ -84,6 +87,7 @@ add_routers = [
     access_router,
     api_router,
     tool_office_pdf2word,
+    tool_office_pdf2word_spec,
     system_main_user_router,
     system_mian_role_router,
     system_mian_menu_router,

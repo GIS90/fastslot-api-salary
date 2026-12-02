@@ -37,6 +37,7 @@ from datetime import datetime
 from sqlalchemy import (
     String,
     Integer,
+    BigInteger,
     Boolean,
     DateTime,
     Text
@@ -56,7 +57,7 @@ class ToolOfficePdfModel(baseModel, IDField, Md5Field, CUDField, StatusField):
     name: Mapped[str] = mapped_column(name="name", type_=String(100), comment="文件名称")
     store_name: Mapped[str] = mapped_column(name="store_name", type_=String(100), comment="文件存储名称")
     transfer_name: Mapped[str] = mapped_column(name="transfer_name", type_=String(100), comment="文件转换store存储名称")
-    transfer: Mapped[bool] = mapped_column(name="transfer", type_=Boolean(), default=False, comment="转换状态")
+    transfer: Mapped[str] = mapped_column(name="transfer", type_=String(20), default="pending", comment="转换状态：configuring/pending/processing/succeeded/failed")
     transfer_time: Mapped[Optional[datetime]] = mapped_column(name="transfer_time", type_=DateTime(), comment="转换时间")
     local_url: Mapped[str] = mapped_column(name="local_url", type_=String(130), comment="文件本地资源路径（绝对路径）")
     store_url: Mapped[str] = mapped_column(name="store_url", type_=String(130), comment="原始文件store对象存储资源路径（相对路径）")
@@ -65,6 +66,13 @@ class ToolOfficePdfModel(baseModel, IDField, Md5Field, CUDField, StatusField):
     start: Mapped[int] = mapped_column(name="start", type_=Integer, comment="转换开始页")
     end: Mapped[int] = mapped_column(name="end", type_=Integer, comment="转换结束页")
     pages: Mapped[str] = mapped_column(name="pages", type_=String(120), comment="指定的转换页码，用英文,分割")
+    progress: Mapped[int] = mapped_column(name="progress", type_=Integer, default=0, comment="转换进度百分比")
+    error_code: Mapped[Optional[str]] = mapped_column(name="error_code", type_=String(50), comment="转换失败错误码")
+    error_message: Mapped[Optional[str]] = mapped_column(name="error_message", type_=String(255), comment="转换失败原因")
+    error_detail: Mapped[Optional[str]] = mapped_column(name="error_detail", type_=Text, comment="转换失败结构化详情JSON")
+    page_count: Mapped[Optional[int]] = mapped_column(name="page_count", type_=Integer, comment="PDF页数")
+    file_size: Mapped[Optional[int]] = mapped_column(name="file_size", type_=BigInteger, comment="PDF文件大小（字节）")
+    source_md5: Mapped[Optional[str]] = mapped_column(name="source_md5", type_=String(64), comment="PDF文件内容MD5")
 
     def __str__(self):
         return f"ToolOfficePdfModel Class[DB table: {self.__tablename__}], id: {self.id}, name: {self.name}."

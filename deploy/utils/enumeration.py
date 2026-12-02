@@ -202,6 +202,7 @@ class XtbXtcsKEY(StrEnum):
     UPLOAD_FILE_MAX = "UPLOAD-FILE-MAX"
     UPLOAD_AVATAR_SIZE_MAX = "UPLOAD-AVATAR-SIZE-MAX"
     UPLOAD_FILE_SIZE_MAX = "UPLOAD-FILE-SIZE-MAX"
+    UPLOAD_PDF_PAGE_MAX = "UPLOAD-PDF-PAGE-MAX"
     SYSTEM_TITLE = "SYSTEM-TITLE"
     SYSTEM_VERSION = "SYSTEM-VERSION"
     SYSTEM_FEATURE = "SYSTEM-FEATURE"
@@ -220,6 +221,7 @@ class XtbXtcsKEY(StrEnum):
     SALARY_QYWX_ROBOT = "SALARY-QYWX-ROBOT"
     SALARY_EMAIL_FILE_URL = "SALARY-EMAIL-FILE-URL"
     SALARY_EMAIL_SERVICE = "SALARY-EMAIL-SERVICE"
+    PDF_TO_WORD_TIMEOUT = "PDF-TO-WORD-TIMEOUT"
 
 
 @unique
@@ -277,4 +279,5 @@ class XtbReportKey(StrEnum):
     SalaryNotifyDtalk = "SalaryNotifyDtalk"
     SalaryNotifyQywx = "SalaryNotifyQywx"
     SalaryNotifyEmail = "SalaryNotifyEmail"
+    ToolOfficeP2W = "ToolOfficeP2W"
 
