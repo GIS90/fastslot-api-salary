@@ -70,6 +70,7 @@ server_user: str = data["server"].get("user")
 server_role: str = data["server"].get("role")
 server_password: str = data["server"].get("password")
 server_avatar: str = data["server"].get("avatar")
+SERVER_SEP: str = data["server"].get("sep") or ","
 
 # app
 # ---------- middleware ------------

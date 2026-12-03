@@ -6,6 +6,8 @@ user = "admin"
 role = "ADMIN"
 password = "abcd@1234"
 avatar = "http://2lstore.pygo.space/avatars/default.png"
+# 默认分隔符
+sep = "," 
 
 # Flask APP[默认配置，不建议更改]
 [app]

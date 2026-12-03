@@ -245,6 +245,7 @@ class SetterProfileService:
             # 新增收藏
             favorite: XtbUserAvatarFavoriteModel = await self.xtb_user_avatar_favorite_curd.new_model()
             favorite.md5 = generator_md5(v=f"{rtx_id}-{avatar.md5}-{__now}")
+            favorite.rtx_id = rtx_id
             favorite.avatar_md5 = avatar.md5
             favorite.create_rtx = rtx_id
             favorite.create_time = __now

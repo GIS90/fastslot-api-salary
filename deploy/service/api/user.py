@@ -29,11 +29,12 @@ Life is short, I use python.
 
 ------------------------------------------------
 """
-from typing import Dict
+from typing import Dict, List
 from sqlalchemy.ext.asyncio import AsyncSession
 from deploy.curd.xtb_user import XtbUserCurd
 from deploy.curd.xtb_role import XtbRoleCurd
 from deploy.curd.xtb_menu import XtbMenuCurd
+from deploy.schema.dao.xtb_user import XtbUserModel
 from deploy.service.system.ops.task import SystemOpsTaskService
 from deploy.utils.status import Status, SuccessStatus, FailureStatus
 from deploy.utils.status_value import (StatusCode as status_code,
@@ -41,7 +42,7 @@ from deploy.utils.status_value import (StatusCode as status_code,
 from deploy.utils.utils import get_all_parent_ids_iterative, build_menu_tree_iterative, build_menu_tree_fci
 from deploy.config import (server_user as SERVER_USER_ADMIN,
                            server_role as SERVER_ROLE_ADMIN,
-                           menu_root as MENU_ROOT_ID)
+                           menu_root as MENU_ROOT_ID, SERVER_SEP)
 
 
 class ApiUserService:
@@ -135,7 +136,7 @@ class ApiUserService:
         :return: [dict]status model
         """
         # >>>>>第一步：用户信息
-        user_model = await self.xtb_user_curd.get_by_rtx_id(db=self.db, rtx_id=token_rtx_id)
+        user_model: XtbUserModel | None = await self.xtb_user_curd.get_by_rtx_id(db=self.db, rtx_id=token_rtx_id)
         if not user_model:
             return FailureStatus(
                 code=status_code.CODE_202_LOGIN_USER_NO_REGISTER.value)
@@ -145,29 +146,35 @@ class ApiUserService:
 
         # - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
         # >>>>>第二步：用户角色
-        user_model_roles = [] if not getattr(user_model, "role") else str(user_model.role).split(";")
+        user_model_roles: list[str] = [] if not getattr(user_model, "role") else str(user_model.role).split(sep=SERVER_SEP)
+        # 是否管理员权限
+        is_admin_auth: bool = False  
+        if getattr(user_model, "rtx_id") == SERVER_USER_ADMIN or await self.__contain_admin_role(roles=user_model_roles):
+            is_admin_auth = True    
         # 非管理员角色，未分配权限
-        if getattr(user_model, "rtx_id") != SERVER_USER_ADMIN and not user_model_roles:
+        if not is_admin_auth and not user_model_roles:
             return FailureStatus(
                 code=status_code.CODE_208_USER_MENU_INVALID.value)
-        user_role_admin = await self.__contain_admin_role(user_model_roles)  # 是否包含管理员角色权限
-        if getattr(user_model, "rtx_id") == SERVER_USER_ADMIN: user_role_admin = True  # 管理员
-        auth_menu_ids = []  # 权限菜单
-        if not user_role_admin:
+        auth_menu_ids: List = []  # 权限菜单
+        if not is_admin_auth:
             # >> 非管理员用户
-            user_role = await self.xtb_role_curd.get_model_by_engname_list(
+            user_role: List = await self.xtb_role_curd.get_model_by_engname_list(
                 db=self.db,
                 engname_list=user_model_roles
             )  # 多角色
             for r in user_role:
                 if not r or not getattr(r, "authority"): continue
-                auth_menu_ids += [int(x) for x in str(r.authority).split(";")]  # 菜单ID转整型
-            auth_menu_ids = list(set(auth_menu_ids))  # 去重
+                auth_menu_ids += [int(x) for x in str(r.authority).split(sep=SERVER_SEP)]  # 菜单ID转整型
+            auth_menu_ids: List = list(set(auth_menu_ids))  # 去重
+        if not is_admin_auth and not auth_menu_ids:
+            # 非管理员用户，有角色但是无权限菜单
+            return FailureStatus(
+                    code=status_code.CODE_208_USER_MENU_INVALID.value)
 
         # - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
         # >>>>>第三步：用户菜单权限
-        auth_menu_list = []  # 权限菜单
-        all_menus = await self.xtb_menu_curd.get_all(db=self.db, root=False)
+        auth_menu_list: List = []  # 权限菜单
+        all_menus: List = await self.xtb_menu_curd.get_all(db=self.db, root=False)
         # * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * *
         # 特殊处理：因为在el-tree存储树节点的id，如果为子节点为半选状态，那么父节点为全选状态，
         #    因此，获取角色权限id的父节点ID加入到权限中
@@ -180,13 +187,13 @@ class ApiUserService:
                     or getattr(menu, "hidden"):
                 continue
 
-            _d = await self.__xtb_menu_model_to_tree_dict(model=menu)
+            _d: Dict = await self.__xtb_menu_model_to_tree_dict(model=menu)
             if not _d: continue
             _all_menus_dict_list.append(_d)
 
-        if not user_role_admin:
+        if not is_admin_auth:
             # 递归查找父节点
-            menu_ids = get_all_parent_ids_iterative(
+            menu_ids: List = get_all_parent_ids_iterative(
                 flat_menus=_all_menus_dict_list,
                 permission_ids=auth_menu_ids,
                 id_key="id",
@@ -202,7 +209,7 @@ class ApiUserService:
           1、递归
           2、For循环，公共方法
         """
-        __menu = auth_menu_list if not user_role_admin else _all_menus_dict_list
+        __menu = auth_menu_list if not is_admin_auth else _all_menus_dict_list
         # menus_tree = build_menu_tree_fci(flat_menus=menu, parent_id=MENU_ROOT_ID, id_key="id", parent_key="pid", children_key="children")   # 方式一
         menus_tree = build_menu_tree_iterative(flat_menus=__menu, root_id=MENU_ROOT_ID, id_key="id", parent_key="pid", children_key="children")  # 方式二
         return SuccessStatus(data={"menu": menus_tree})
