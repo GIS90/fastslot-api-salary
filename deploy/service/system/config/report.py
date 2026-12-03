@@ -52,7 +52,7 @@ from deploy.config import (
 )
 from deploy.utils.variable import REPORT_NOT_SELECTION_LIST
 from deploy.utils.exception import ReportNotColumnException
-from deploy.utils.enumeration import XtbReportKey
+from deploy.utils.enumeration import XtbReportKey, FieldTypeEnum
 
 
 class SystemConfigReportService:
@@ -407,7 +407,8 @@ class SystemConfigReportService:
             xtbb: str,
             type_: Literal["list", "export"],
             is_md5: bool = True,
-            is_file_url: bool = False
+            is_org_file_url: bool = False,
+            is_transfer_file_url: bool = False
     ) -> Dict:
         """
         用于数据展示的字段列
@@ -415,7 +416,8 @@ class SystemConfigReportService:
         :param xtbb: 系统报表
         :param type_: 列类型，list表示列表列，export表示导出列
         :param is_md5: 是否需要md5标识，默认True
-        :param is_file_url: 是否需要文件url列标识，默认False
+        :param is_org_file_url: 是否需要源文件url列标识，默认False
+        :param is_transfer_file_url: 是否需要转换文件url列标识，默认False
         :return: Dict
             格式：{
                 "column": [],
@@ -437,10 +439,14 @@ class SystemConfigReportService:
 
         column: List = []
         if is_md5:
-            column.append({"key": "md5", "type": "string"})
-        if is_file_url:
-            # 云存储文件url列
-            column.append({"key": "file_store_url", "type": "file_store_url", "name": "url"})
+            column.append({"key": "md5", "type": FieldTypeEnum.STR.value, "name": "md5"})
+        if is_org_file_url:
+            # 云存储源文件url列
+            column.append({"key": "file_store_url", "type": FieldTypeEnum.FILE_URL.value, "name": "url"})
+        if is_transfer_file_url:
+            # 云存储转换文件url列
+            column.append({"key": "file_transfer_url", "type": FieldTypeEnum.FILE_URL.value, "name": "t_url"})
+            
         _id_auto: bool = False
         for model in models:
             if not model: continue

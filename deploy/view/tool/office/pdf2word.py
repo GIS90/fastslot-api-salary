@@ -29,10 +29,9 @@ Life is short, I use python.
 
 ------------------------------------------------
 """
-from typing import Annotated, Literal, Optional
+from typing import Annotated, Optional
 
-from fastapi import APIRouter, Body, Depends, File, Form, Query, UploadFile
-from fastapi.responses import FileResponse
+from fastapi import APIRouter, Body, Depends, File, Form, UploadFile
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from deploy.curd.database import get_session
@@ -74,15 +73,6 @@ async def __convert_request(
         start=start,
         end=end,
         pages=pages,
-    )
-
-
-def __file_response(path: str, filename: str, kind: str) -> FileResponse:
-    return FileResponse(
-        path=path,
-        filename=filename,
-        media_type=("application/vnd.openxmlformats-officedocument.wordprocessingml.document"
-                    if kind == "docx" else "application/pdf"),
     )
 
 
@@ -147,20 +137,6 @@ async def task(
     return await service.task(rtx_id=token_rtx_id, md5=md5)
 
 
-@router.get("/pdf2word.download", summary="下载原始PDF或转换结果")
-async def download(
-    md5: str = Depends(md5_params),
-    kind: Literal["docx", "source"] = Query(default="docx", description="docx=转换结果；source=原始PDF"),
-    token_rtx_id: Optional[str] = Depends(auth_token_rtx),
-    service: ToolOfficePdf2WordService = Depends(get_service)
-):
-    ok, result = await service.download_result(rtx_id=token_rtx_id, md5=md5, kind=kind)
-    if not ok:
-        return result
-    path, filename = result
-    return __file_response(path, filename, kind)
-
-
 @router.delete("/pdf2word.soft", summary="单条软删除")
 async def delete_soft(
     md5: str = Depends(md5_params),
@@ -205,17 +181,3 @@ async def spec_task(
     service: ToolOfficePdf2WordService = Depends(get_service)
 ) -> Status:
     return await service.task(rtx_id=token_rtx_id, md5=task_id)
-
-
-@spec_router.get("/download/{task_id}", summary="[PDF转WORD]下载转换结果")
-async def spec_download(
-    task_id: str,
-    kind: Literal["docx", "source"] = Query(default="docx", description="docx=转换结果；source=原始PDF"),
-    token_rtx_id: Optional[str] = Depends(auth_token_rtx),
-    service: ToolOfficePdf2WordService = Depends(get_service)
-):
-    ok, result = await service.download_result(rtx_id=token_rtx_id, md5=task_id, kind=kind)
-    if not ok:
-        return result
-    path, filename = result
-    return __file_response(path, filename, kind)

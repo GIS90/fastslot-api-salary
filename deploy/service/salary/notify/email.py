@@ -500,7 +500,8 @@ class SalaryNotifyEmailService:
             xtbb=XtbReportKey.SalaryNotifyEmail.value,
             type_="list",
             is_md5=True,
-            is_file_url=True
+            is_org_file_url=True,
+            is_transfer_file_url=False
         )
         if not fields:
             return FailureStatus(code=status_code.CODE_102_SUCCESS_NO_COLUMN.value, data=_default_data)
@@ -691,11 +692,11 @@ class SalaryNotifyEmailService:
         return SuccessStatus(data=data)
 
     async def robot_update(self, rtx_id: str, params: Dict) -> Status:
-        __flag, model = await self.__get_alive_robot(params.get("md5"), rtx_id=rtx_id)
+        __flag, model = await self.__get_alive_robot(params.get("md5"))
         if not __flag:
             return model
         if params.get("select"):
-            await self.salary_email_robot_curd.clear_select(db=self.db, rtx_id=rtx_id)
+            await self.salary_email_robot_curd.clear_select(db=self.db)
             await self.db.refresh(model)
         model.name = params.get("name") or ""
         model.key = params.get("key") or ""
@@ -711,10 +712,10 @@ class SalaryNotifyEmailService:
         return SuccessStatus(data={"md5": model.md5})
 
     async def robot_select(self, rtx_id: str, md5: str, select: bool) -> Status:
-        __flag, model = await self.__get_alive_robot(md5, rtx_id=rtx_id)
+        __flag, model = await self.__get_alive_robot(md5)
         if not __flag:
             return model
-        await self.salary_email_robot_curd.clear_select(db=self.db, rtx_id=rtx_id)
+        await self.salary_email_robot_curd.clear_select(db=self.db)
         await self.db.refresh(model)
         model.select = bool(select)
         model.update_rtx = rtx_id

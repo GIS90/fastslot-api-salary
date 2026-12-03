@@ -39,10 +39,10 @@ from deploy.service.system.ops.task import SystemOpsTaskService
 from deploy.utils.status import Status, SuccessStatus, FailureStatus
 from deploy.utils.status_value import (StatusCode as status_code,
                                        StatusMsg as status_msg)
-from deploy.utils.utils import get_all_parent_ids_iterative, build_menu_tree_iterative, build_menu_tree_fci
+from deploy.utils.utils import get_all_parent_ids_iterative, build_menu_tree_iterative, build_menu_tree_fci, str_split
 from deploy.config import (server_user as SERVER_USER_ADMIN,
                            server_role as SERVER_ROLE_ADMIN,
-                           menu_root as MENU_ROOT_ID, SERVER_SEP)
+                           menu_root as MENU_ROOT_ID)
 
 
 class ApiUserService:
@@ -146,7 +146,7 @@ class ApiUserService:
 
         # - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
         # >>>>>第二步：用户角色
-        user_model_roles: list[str] = [] if not getattr(user_model, "role") else str(user_model.role).split(sep=SERVER_SEP)
+        user_model_roles: list[str] = [] if not getattr(user_model, "role") else str_split(s=str(user_model.role))
         # 是否管理员权限
         is_admin_auth: bool = False  
         if getattr(user_model, "rtx_id") == SERVER_USER_ADMIN or await self.__contain_admin_role(roles=user_model_roles):
@@ -164,7 +164,7 @@ class ApiUserService:
             )  # 多角色
             for r in user_role:
                 if not r or not getattr(r, "authority"): continue
-                auth_menu_ids += [int(x) for x in str(r.authority).split(sep=SERVER_SEP)]  # 菜单ID转整型
+                auth_menu_ids += [int(x) for x in str_split(s=r.authority)]  # 菜单ID转整型
             auth_menu_ids: List = list(set(auth_menu_ids))  # 去重
         if not is_admin_auth and not auth_menu_ids:
             # 非管理员用户，有角色但是无权限菜单

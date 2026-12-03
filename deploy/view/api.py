@@ -104,8 +104,8 @@ async def download(
 
 # - - - - - - - - - - - - - - - - - - - - 文件上传 - - - - - - - - - - - - - - - - - - - -
 @router.post("/upload",
-             summary="[上传]UploadFile模式单个大文件上传",
-             description="单个大文件上传，UploadFile对象可以获取文件属性，具体参数请查看UploadFile源码，推荐使用")
+             summary="[文件上传]UploadFile模式单个文件上传",
+             description="单个文件上传，UploadFile对象可以获取文件属性，具体参数请查看UploadFile源码，推荐使用")
 async def upload(
     upload_type: str = Form(..., description="上传类型"),
     file: UploadFile = File(...),
@@ -116,8 +116,8 @@ async def upload(
 
 
 @router.post("/avatar/uploads",
-             summary="[头像上传]UploadFile模式多个大文件上传",
-             description="多个大文件上传，UploadFile对象可以获取文件属性，具体参数请查看UploadFile源码，推荐使用")
+             summary="[头像上传]UploadFile模式多个文件上传",
+             description="多个文件上传，UploadFile对象可以获取文件属性，具体参数请查看UploadFile源码，推荐使用")
 async def avatar_uploads(
     upload_type: str = Form(..., description="上传类型"),
     files: List[UploadFile] = File(...),
@@ -134,7 +134,12 @@ async def avatar_uploads(
         "summary": avatar_summary or "",
         "lock": avatar_lock.lower() == "true" if avatar_lock else False,
     }
-    return await upload_service.uploads(rtx_id=token_rtx_id, upload_type=upload_type, files_=files, avatar_params=__avatar_params)
+    return await upload_service.avatar_uploads(
+        rtx_id=token_rtx_id, 
+        upload_type=upload_type, 
+        files_=files, 
+        avatar_params=__avatar_params
+    )
 
 
 # - - - - - - - - - - - - - - - - - - - - 用户系统权限 - - - - - - - - - - - - - - - - - - - -

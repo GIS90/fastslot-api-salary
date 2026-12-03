@@ -49,7 +49,8 @@ from deploy.utils.enumeration import FileTypeEnum
 from deploy.config import (
     store_cache as STORE_CACHE, 
     table_default_db_id as TABLE_DEFAULT_DB_ID, 
-    store_yun_base as STORE_YUN_BASE_URL
+    store_yun_base as STORE_YUN_BASE_URL,
+    SERVER_SEP
 )
 
 """ - - - - - - - - - - - - - - - - - 加密类 - - - - - - - - - - - - - - - - -"""
@@ -631,6 +632,16 @@ def kebab_to_camel(s: str) -> str:
     """
     parts = s.split("-")
     return parts[0] + "".join(p.capitalize() for p in parts[1:])
+
+
+def str_split(s: str, sep: str = SERVER_SEP) -> List:
+    """
+    [统一分隔符]字符串分割
+    """
+    try:
+        return s.split(sep) if s else []
+    except:
+        return []
 
 """ - - - - - - - - - - - - - - - - - 菜单 - - - - - - - - - - - - - - - - -"""
 

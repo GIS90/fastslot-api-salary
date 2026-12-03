@@ -30,9 +30,6 @@ Life is short, I use python.
 
 ------------------------------------------------
 """
-from deploy.schema.dao.xtb_xtcs import XtbXtcsModel
-
-
 from typing import Any, Union, Dict
 from os.path import splitext as os_path_splitext
 from fastapi import Header, Query
@@ -40,7 +37,7 @@ from typing import Optional, Dict, List
 
 from deploy.utils.token import decode_access_token_rtx
 from deploy.utils.exception import JwtCredentialsException, UserInvalidException
-from deploy.utils.utils import get_now, format_redis_key
+from deploy.utils.utils import get_now, format_redis_key, str_split
 from deploy.delib.redis_lib import RedisClientLib
 from deploy.config import (
     redis_host, redis_port, redis_db, redis_password,
@@ -49,6 +46,7 @@ from deploy.config import (
 )
 from deploy.schema.po.x import PageFilterModel, DownloadFileModel
 from deploy.schema.po.system_main_menu import XtbMenuBaseModel, XtbMenuUpdateModel
+from deploy.schema.dao.xtb_xtcs import XtbXtcsModel
 from deploy.curd.database import get_session_context
 from deploy.service.system.main.user import SystemMainUserService
 from deploy.curd.xtb_xtcs import XtbXtcsCurd
@@ -97,11 +95,11 @@ async def depend_token_rtx(
     return await __get_token_rtx(token=x_token)
 
 
-def __parse_admin_rtx_list(value: Any) -> set:
+def __parse_admin_rtx_list(value: Any) -> List:
     """解析管理员数据权限名单，兼容逗号前后空格与空项。"""
     if isinstance(value, bytes):
-        value = value.decode("utf-8", errors="ignore")
-    return {item.strip() for item in str(value or "").split(",") if item.strip()}
+        value = value.decode(encoding="utf-8", errors="ignore")
+    return [item.strip() for item in str_split(s=value) if item]
 
 
 def __redis_available() -> bool:

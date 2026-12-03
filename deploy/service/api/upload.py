@@ -100,7 +100,7 @@ class ApiUploadService:
                 rtx_id=rtx_id, file_=file_)
         return await self.upload_utils.upload(rtx_id=rtx_id, upload_type=upload_type, file_=file_)
 
-    async def uploads(self, rtx_id: str, upload_type: str, files_: List[UploadFile],
+    async def avatar_uploads(self, rtx_id: str, upload_type: str, files_: List[UploadFile],
                       avatar_params: Dict | None = None) -> Status:
         __request_len: int = len(files_)
         __success_list: int = 0

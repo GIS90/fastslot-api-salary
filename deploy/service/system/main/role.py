@@ -42,7 +42,11 @@ from deploy.utils.status_value import (StatusCode as status_code,
                                        StatusMsg as status_msg)
 from deploy.utils.converter import model_converter_dict, many_model_converter_dict, menu_converter_dict
 from deploy.schema.dto.xtb_role import xtb_role_detail_fields
-from deploy.utils.utils import get_now, d2s, md5 as generator_md5, build_menu_tree_iterative, xtbb_field_id_value
+from deploy.utils.utils import (
+    get_now, d2s, md5 as generator_md5, 
+    build_menu_tree_iterative, xtbb_field_id_value, 
+    str_split
+    )
 from deploy.config import server_role as SERVER_ROLE_ADMIN, menu_root as MENU_ROOT_ID, table_default_null as TABLE_DEFAULT_NULL, table_default_db_id as TABLE_DEFAULT_DB_ID
 from deploy.utils.enumeration import XtbReportKey
 from deploy.utils.exception import ReportNotColumnException
@@ -295,23 +299,23 @@ class SystemMainRoleService:
         # >>>>>第二步：用户角色权限
         role_id = getattr(data, "engname")
         role_auth = getattr(data, "authority")
-        role_auth_list = [] if not role_auth else role_auth.split(",")
+        role_auth_list: List = [] if not role_auth else str_split(s=role_auth)
         if role_id != SERVER_ROLE_ADMIN:
             __role_auth_list = [int(x) for x in role_auth_list]  # 菜单ID转整型
             role_auth_list = list(set(__role_auth_list))  # 去重
 
         # - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
         # >>>>>第三步：用户菜单权限
-        auth_menu_list = []  # 权限菜单
-        admin_menu_list = []  # 管理角色菜单权限
-        all_menus = await self.xtb_menu_curd.get_all(db=self.db, root=False)
+        auth_menu_list: List = []  # 权限菜单
+        admin_menu_list: List = []  # 管理角色菜单权限
+        all_menus: List = await self.xtb_menu_curd.get_all(db=self.db, root=False)
         for menu in all_menus:
             # lose menu information
             if not menu or menu.status \
                     or menu.hidden:
                 continue
 
-            _d = await menu_converter_dict(model=menu, type_="detail", format_="flat")
+            _d: Dict = await menu_converter_dict(model=menu, type_="detail", format_="flat")
             if not _d: continue
             admin_menu_list.append(int(_d.get("id")))   # 管理角色菜单权限
 
@@ -326,7 +330,7 @@ class SystemMainRoleService:
             _new_d["pid"] = int(_d.get("pid"))
             auth_menu_list.append(_new_d)   # 整型
 
-        data = {
+        data: Dict = {
             "menu": build_menu_tree_iterative(flat_menus=auth_menu_list, root_id=MENU_ROOT_ID, id_key="id", parent_key="pid", children_key="children"),
             "checked": role_auth_list if role_id != SERVER_ROLE_ADMIN else admin_menu_list,
             "expanded": role_auth_list if role_id != SERVER_ROLE_ADMIN else []

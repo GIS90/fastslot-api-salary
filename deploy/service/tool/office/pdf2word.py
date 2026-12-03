@@ -45,8 +45,9 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from deploy.config import (
     store_cache,
+    store_yun_access, store_yun_secret, store_yun_base, store_yun_space,
     redis_host, redis_port, redis_db, redis_password,
-    table_default_null as TABLE_DEFAULT_NULL, 
+    table_default_null as TABLE_DEFAULT_NULL,
     table_default_db_id as TABLE_DEFAULT_DB_ID
 )
 from deploy.utils.variable import (
@@ -69,6 +70,7 @@ from deploy.curd.database import get_session_context
 from deploy.curd.tool_office_pdf import ToolOfficePdfCurd
 from deploy.curd.xtb_xtcs import XtbXtcsCurd
 from deploy.delib.redis_lib import RedisClientLib
+from deploy.delib.store_lib import QiNiuStoreLib
 from deploy.schema.dao.tool_office_pdf import ToolOfficePdfModel
 from deploy.service.system.config.report import SystemConfigReportService
 from deploy.utils.status import Status, SuccessStatus, FailureStatus
@@ -132,6 +134,12 @@ class ToolOfficePdf2WordService:
         self.timeout: int = pdf2word_timeout
         self.min_text_chars: int = pdf2word_min_text_chars
         self._limits_loaded: bool = False
+        self.qn_store: QiNiuStoreLib = QiNiuStoreLib(
+            space_url=store_yun_base,
+            space_name=store_yun_space,
+            access_key=store_yun_access,
+            secret_key=store_yun_secret,
+        )
         self.system_config_report_service: SystemConfigReportService = SystemConfigReportService(db_connection=db_connection)
 
     async def _xtcs_int_value(self, key: str, default: int, multiplier: int = 1) -> int:
@@ -328,7 +336,9 @@ class ToolOfficePdf2WordService:
             rtx_id=rtx_id,
             xtbb=XtbReportKey.ToolOfficeP2W.value,
             type_="list",
-            is_md5=True
+            is_md5=True,
+            is_org_file_url=True,
+            is_transfer_file_url=True
         )
         if not fields:
             return FailureStatus(code=status_code.CODE_102_SUCCESS_NO_COLUMN.value, data=_default_data)
@@ -360,7 +370,35 @@ class ToolOfficePdf2WordService:
     @staticmethod
     def _paths(task_id: str, date_dir: str, file_name: str) -> Tuple[Path, Path]:
         store_dir = Path(store_cache) / date_dir
-        return store_dir / f"{task_id}.pdf", store_dir / f"{task_id}.docx"
+        saved_name = Path(str(file_name)).name if file_name else ""
+        source_path = store_dir / saved_name if saved_name else store_dir / f"{task_id}.pdf"
+        return source_path, source_path.with_suffix(".docx")
+
+    @classmethod
+    def _model_paths(
+            cls,
+            model: ToolOfficePdfModel,
+            md5: Optional[str] = None,
+    ) -> Tuple[Path, Path]:
+        """重建任务对应的本地 PDF/DOCX 路径，优先使用已保存的本地路径。"""
+        raw_path = getattr(model, "file_local_url", "")
+        task_id = str(md5 or getattr(model, "md5", "") or "")
+        if raw_path:
+            source_path = Path(str(raw_path)).with_suffix(".pdf")
+        else:
+            create_time = getattr(model, "create_time", None)
+            date_dir = create_time.strftime("%Y%m%d") if isinstance(create_time, datetime) \
+                else get_now(format_="%Y%m%d")
+            saved_name = str(getattr(model, "store_name", "") or getattr(model, "name", "") or "")
+            source_path, _ = cls._paths(task_id, date_dir, saved_name)
+        return source_path, source_path.with_suffix(".docx")
+
+    async def _store_upload(self, store_name: str, local_path: Path) -> Tuple[bool, Any]:
+        """上传本地文件到七牛云，成功时返回相对存储路径（对象 key）。"""
+        result = await self.qn_store.upload(store_name=store_name, local_file=str(local_path))
+        if result.get("code") != 100:
+            return False, result.get("message") or "文件云存储上传失败"
+        return True, store_name
 
     async def _prepare_upload(
             self,
@@ -380,7 +418,13 @@ class ToolOfficePdf2WordService:
         now = datetime.now()
         date_dir = get_now(format_="%Y%m%d")
         task_id = generator_md5(v=f"{file_name}-{d2s(now)}-{rtx_id}-{uuid.uuid4().hex}")
-        source_path, output_path = self._paths(task_id, date_dir, file_name)
+        source_name = Path(file_name).name
+        stem, suffix = os.path.splitext(source_name)
+        source_path, output_path = self._paths(task_id, date_dir, source_name)
+        if source_path.exists():
+            # 与 uploadUtils.upload 一致：同名文件已存在时追加时间戳，保留多份文件
+            source_name = f"{stem}-{d2s(now, '%Y-%m-%d-%H-%M-%S')}{suffix}"
+            source_path, output_path = self._paths(task_id, date_dir, source_name)
         temp_source = source_path.with_name(f".{task_id}.upload.tmp")
         source_path.parent.mkdir(parents=True, exist_ok=True)
 
@@ -411,6 +455,16 @@ class ToolOfficePdf2WordService:
                 min_text_chars=self.min_text_chars,
             )
             os.replace(temp_source, source_path)
+            file_store_url = f"{date_dir}/{source_path.name}"
+            uploaded, upload_result = await self._store_upload(
+                store_name=file_store_url, local_path=source_path)
+            if not uploaded:
+                self._unlink(source_path)
+                return False, FailureStatus(
+                    code=status_code.CODE_457_REQUEST_FILE_YUN_STORE_FAILURE.value,
+                    message=str(upload_result),
+                    data={"detail": {"code": Pdf2WordErrorCode.CONVERSION_FAILED, "storeName": file_store_url}},
+                )
         except Pdf2WordError as error:
             self._unlink(temp_source)
             return False, self._failure(error)
@@ -423,7 +477,7 @@ class ToolOfficePdf2WordService:
             )
 
         return True, {
-            "file_name": file_name,
+            "file_name": source_path.name,
             "now": now,
             "date_dir": date_dir,
             "task_id": task_id,
@@ -432,6 +486,7 @@ class ToolOfficePdf2WordService:
             "info": info,
             "file_size": file_size,
             "digest": digest,
+            "file_store_url": file_store_url,
         }
 
     async def _create_task_row(
@@ -449,12 +504,12 @@ class ToolOfficePdf2WordService:
             file_name = payload["file_name"]
             model.md5 = task_id
             model.name = Path(file_name).name[:100]
-            model.store_name = f"{payload['date_dir']}/{source_path.name}"
-            model.transfer_name = f"{Path(file_name).stem[:80]}.docx"
+            model.store_name = payload["file_store_url"]
+            model.transfer_name = output_path.name[:100]
             model.transfer_time = None
-            model.local_url = str(source_path)[:130]
-            model.store_url = f"/api/download/{task_id}?kind=source"
-            model.transfer_url = f"/api/download/{task_id}"
+            model.file_local_url = str(source_path)[:150]
+            model.file_store_url = payload["file_store_url"]
+            model.file_transfer_url = f"{payload['date_dir']}/{output_path.name}"
             model.mode = options.mode
             model.start = options.start
             model.end = options.end
@@ -676,15 +731,7 @@ class ToolOfficePdf2WordService:
         if range_failure:
             return range_failure
 
-        raw_path = getattr(model, "local_url", "")
-        source_path = Path(str(raw_path)).with_suffix(".pdf") if raw_path else None
-        if not source_path or not source_path.is_file():
-            create_time = getattr(model, "create_time", None)
-            date_dir = create_time.strftime("%Y%m%d") if isinstance(create_time, datetime) \
-                else get_now(format_="%Y%m%d")
-            source_path, output_path = self._paths(md5, date_dir, "")
-        else:
-            output_path = source_path.with_suffix(".docx")
+        source_path, output_path = self._model_paths(model, md5=md5)
         if not source_path.is_file():
             return FailureStatus(code=status_code.CODE_451_REQUEST_FILE_NOT_EXIST.value)
 
@@ -764,12 +811,22 @@ class ToolOfficePdf2WordService:
                 min_text_chars=self.min_text_chars,
             )
             finished_at = datetime.now()
+            file_transfer_url = f"{source_path.parent.name}/{output_path.name}"
+            uploaded, upload_result = await self._store_upload(
+                store_name=file_transfer_url, local_path=output_path)
+            if not uploaded:
+                raise Pdf2WordError(
+                    Pdf2WordErrorCode.CONVERSION_FAILED,
+                    str(upload_result),
+                    {"storeName": file_transfer_url},
+                )
             await self._update_task_row(
                 task_id,
                 transfer="succeeded",
                 progress=100,
                 transfer_time=finished_at,
                 update_time=finished_at,
+                file_transfer_url=file_transfer_url,
                 error_code=None,
                 error_message=None,
                 error_detail=None,
@@ -818,47 +875,6 @@ class ToolOfficePdf2WordService:
         except OSError:
             pass
 
-    async def download_result(
-            self,
-            rtx_id: Optional[str],
-            md5: str,
-            kind: Literal["docx", "source"] = "docx",
-    ) -> Tuple[bool, Any]:
-        flag, model = await self.__valid_model_by_md5(
-            md5_id=md5, rtx_id=rtx_id, status_check=False, response_type="model")
-        if not flag:
-            return False, model
-
-        if kind == "docx" and getattr(model, "transfer", "") != "succeeded":
-            return False, FailureStatus(
-                code=status_code.CODE_451_REQUEST_FILE_NOT_EXIST.value,
-                message="转换尚未完成，暂无可下载文件",
-                data={"detail": {"code": Pdf2WordErrorCode.FILE_NOT_FOUND, "taskId": md5}},
-            )
-
-        raw_path = getattr(model, "local_url", "")
-        if not raw_path:
-            return False, FailureStatus(code=status_code.CODE_451_REQUEST_FILE_NOT_EXIST.value)
-        source_file = Path(str(raw_path)).with_suffix(".pdf")
-        target = source_file if kind == "source" else source_file.with_suffix(".docx")
-        if not target.is_file():
-            create_time = getattr(model, "create_time", None)
-            date_dir = create_time.strftime("%Y%m%d") if isinstance(create_time, datetime) \
-                else get_now(format_="%Y%m%d")
-            fallback_source, fallback_docx = self._paths(md5, date_dir, "")
-            target = fallback_source if kind == "source" else fallback_docx
-        if not Path(target).is_file():
-            return False, FailureStatus(
-                code=status_code.CODE_451_REQUEST_FILE_NOT_EXIST.value,
-                message="文件已被清理或不存在",
-                data={"detail": {"code": Pdf2WordErrorCode.FILE_NOT_FOUND, "taskId": md5}},
-            )
-
-        download_name = getattr(model, "transfer_name", None) if kind == "docx" \
-            else getattr(model, "name", None)
-        download_name = str(download_name or f"{md5}.{'docx' if kind == 'docx' else 'pdf'}")
-        return True, (str(target), download_name)
-
     async def delete_soft(self, rtx_id: Optional[str], md5: str) -> Status:
         flag, model = await self.__valid_model_by_md5(
             md5_id=md5, rtx_id=rtx_id, status_check=True, response_type="model")
@@ -874,10 +890,9 @@ class ToolOfficePdf2WordService:
         await self.tool_office_pdf_curd.update(db=self.db, model=model)
         await self.db.commit()
         pdf2word_task_progress.discard(md5)
-        self._unlink(getattr(model, "local_url", None))
-        source, output = self._paths(md5, d2s(now, "%Y%m%d"), "")
-        self._unlink(source)
-        self._unlink(output)
+        source_path, output_path = self._model_paths(model, md5=md5)
+        self._unlink(source_path)
+        self._unlink(output_path)
         return SuccessStatus()
 
     async def batch_delete_soft(self, rtx_id: Optional[str], md5_list: List[str]) -> Status:
@@ -888,14 +903,23 @@ class ToolOfficePdf2WordService:
         if not query_count:
             return FailureStatus(code=status_code.CODE_501_DATA_NOT_EXIST.value)
 
+        model_list: List[ToolOfficePdfModel] = []
+        for md5 in md5_list:
+            model = await self.tool_office_pdf_curd.get_by_md5(
+                db=self.db, md5=md5, rtx_id=rtx_id)
+            if model:
+                model_list.append(model)
+
         await self.tool_office_pdf_curd.batch_soft_delete_update(
             db=self.db, md5_list=md5_list, rtx_id=rtx_id or "", owner_rtx=rtx_id)
         await self.db.commit()
         for md5 in md5_list:
             pdf2word_task_progress.discard(md5)
-            source, output = self._paths(md5, get_now(format_="%Y%m%d"), "")
-            self._unlink(source)
-            self._unlink(output)
+        for model in model_list:
+            md5 = str(getattr(model, "md5", "") or "")
+            source_path, output_path = self._model_paths(model, md5=md5)
+            self._unlink(source_path)
+            self._unlink(output_path)
         request_count = len(set(md5_list))
         return SuccessStatus() if query_count == request_count else FailureStatus(
             code=status_code.CODE_508_DATA_PART_DELETE.value,

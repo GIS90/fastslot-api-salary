@@ -185,8 +185,8 @@ class FieldTypeEnum(StrEnum):
     SPLITLIST = "split_list"
     USER_STATUS_TEXT = "user_status_text"
     LOCK_TEXT = "lock_text"
-    FILE_STORE_URL = "file_store_url"
     ENUM_TEXT = "enum_text"
+    FILE_URL = "file_url"
 
 
 @unique

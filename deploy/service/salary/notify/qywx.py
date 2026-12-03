@@ -525,7 +525,8 @@ class SalaryNotifyQywxService:
             xtbb=XtbReportKey.SalaryNotifyQywx.value,
             type_="list",
             is_md5=True,
-            is_file_url=True
+            is_org_file_url=True,
+            is_transfer_file_url=False
         )
         if not fields:
             return FailureStatus(code=status_code.CODE_102_SUCCESS_NO_COLUMN.value, data=_default_data)
