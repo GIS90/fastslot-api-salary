@@ -32,6 +32,7 @@ Life is short, I use python.
 """
 from deploy.schema._po_base_model import baseModel
 from pydantic import Field, field_validator
+from deploy.utils.utils import alphanumeric_only
 
 
 class O2LUserLogin(baseModel):
@@ -51,11 +52,10 @@ class O2LUserLogin(baseModel):
     }
     # - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
     """
-    字段特殊验证：字母+数字
+    字段特殊验证：字母、数字、连字符(-)和点(.)
     """
     @field_validator("username")
-    def name_is_alnum(cls, value: str):
-        assert str(value).isalnum(), "Field username field is isalnum."
-        return value
+    def name_is_alnum(cls, value: str) -> str:
+        return alphanumeric_only(value=value, field="用户账户")
     # - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
 

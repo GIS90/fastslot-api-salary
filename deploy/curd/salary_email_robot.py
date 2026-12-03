@@ -78,12 +78,13 @@ class SalaryEmailRobotCurd(BaseCurd):
 
     @classmethod
     async def get_by_key_secret(
-            cls, db: AsyncSession, key: str, secret: str, agent_id: str = ""
+            cls, db: AsyncSession, key: str, secret: str, rtx_id: str, agent_id: str = ""
     ) -> Optional[SalaryEmailRobotModel]:
         try:
             conditions = [
                 SalaryEmailRobotModel.key == key,
                 SalaryEmailRobotModel.secret == secret,
+                SalaryEmailRobotModel.create_rtx == rtx_id,
                 cls._not_deleted()
             ]
             if agent_id:
@@ -139,10 +140,13 @@ class SalaryEmailRobotCurd(BaseCurd):
             raise SQLDBHandleException(detail=f"[{cls.__name__}*查询All]{e}")
 
     @classmethod
-    async def clear_select(cls, db: AsyncSession) -> None:
+    async def clear_select(cls, db: AsyncSession, rtx_id: str) -> None:
         try:
             stmt = update(SalaryEmailRobotModel).where(
-                SalaryEmailRobotModel.select.is_(True)
+                and_(
+                    SalaryEmailRobotModel.select.is_(True),
+                    SalaryEmailRobotModel.create_rtx == rtx_id,
+                )
             ).values(select=False)
             await db.execute(stmt)
         except Exception as e:

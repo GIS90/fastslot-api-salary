@@ -63,14 +63,23 @@ def register_app_exception(app: FastAPI, app_headers: Dict):
         :param exec: RequestValidationError
         :return: JSONResponse
         """
-        LOG.error(f"请求地址{request.url.__str__()}，[request_validation_handle]: {exec.errors()}")
+        _errors = exec.errors()
+        LOG.error(f"请求地址{request.url.__str__()}，[request_validation_handle]: {_errors}")
 
         # rewrite response >>> 加入请求体body
-        _error_message = exec.errors() or "请求参数错误"
+        # 统一转成可 JSON 序列化的数据；Pydantic assertion error 中可能携带 AssertionError 等非序列化对象
+        _error_data = jsonable_encoder(_errors) if isinstance(_errors, list) else str(_errors)
+        if isinstance(_error_data, list):
+            _error_message = "；".join(
+                str(item.get("msg", "")) for item in _error_data
+                if isinstance(item, dict) and item.get("msg")
+            ) or "请求参数错误"
+        else:
+            _error_message = _error_data or "请求参数错误"
         content = FailureStatus(
             code=status_code.CODE_404_REQUEST_PARAMETER_VALUE_ERROR.value,
             message=_error_message,
-            data=jsonable_encoder(_error_message)  # jsonable_encoder({"error": exec.errors(), "body": exec.body})   # 返回请求体参数 + errors
+            data=_error_data
         ).status_body
         headers = {"app-cm-exception-webhook": "RequestValidationError"}
         headers.update(app_headers)

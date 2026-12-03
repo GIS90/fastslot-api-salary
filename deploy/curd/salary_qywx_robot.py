@@ -66,7 +66,7 @@ class SalaryQywxRobotCurd(BaseCurd):
 
     @classmethod
     async def get_by_key_secret_agent(
-            cls, db: AsyncSession, key: str, secret: str, agent_id: str
+            cls, db: AsyncSession, key: str, secret: str, agent_id: str, rtx_id: str
     ) -> Optional[SalaryQywxRobotModel]:
         try:
             stmt = select(SalaryQywxRobotModel).where(
@@ -74,6 +74,7 @@ class SalaryQywxRobotCurd(BaseCurd):
                     SalaryQywxRobotModel.key == key,
                     SalaryQywxRobotModel.secret == secret,
                     SalaryQywxRobotModel.agent_id == agent_id,
+                    SalaryQywxRobotModel.create_rtx == rtx_id,
                     cls._not_deleted()
                 )
             )
@@ -127,10 +128,13 @@ class SalaryQywxRobotCurd(BaseCurd):
         return await cls.option(db=db, rtx_id=rtx_id)
 
     @classmethod
-    async def clear_select(cls, db: AsyncSession) -> None:
+    async def clear_select(cls, db: AsyncSession, rtx_id: str) -> None:
         try:
             stmt = update(SalaryQywxRobotModel).where(
-                SalaryQywxRobotModel.select.is_(True)
+                and_(
+                    SalaryQywxRobotModel.select.is_(True),
+                    SalaryQywxRobotModel.create_rtx == rtx_id,
+                )
             ).values(select=False)
             await db.execute(stmt)
         except Exception as e:

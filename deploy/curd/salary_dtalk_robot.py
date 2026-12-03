@@ -78,12 +78,13 @@ class SalaryDtalkRobotCurd(BaseCurd):
 
     @classmethod
     async def get_by_key_secret(
-            cls, db: AsyncSession, key: str, secret: str, agent_id: str = ""
+            cls, db: AsyncSession, key: str, secret: str, rtx_id: str, agent_id: str = ""
     ) -> Optional[SalaryDtalkRobotModel]:
         try:
             conditions = [
                 SalaryDtalkRobotModel.key == key,
                 SalaryDtalkRobotModel.secret == secret,
+                SalaryDtalkRobotModel.create_rtx == rtx_id,
                 cls._not_deleted()
             ]
             if agent_id:
@@ -139,10 +140,13 @@ class SalaryDtalkRobotCurd(BaseCurd):
             raise SQLDBHandleException(detail=f"[{cls.__name__}*查询All]{e}")
 
     @classmethod
-    async def clear_select(cls, db: AsyncSession) -> None:
+    async def clear_select(cls, db: AsyncSession, rtx_id: str) -> None:
         try:
             stmt = update(SalaryDtalkRobotModel).where(
-                SalaryDtalkRobotModel.select.is_(True)
+                and_(
+                    SalaryDtalkRobotModel.select.is_(True),
+                    SalaryDtalkRobotModel.create_rtx == rtx_id,
+                )
             ).values(select=False)
             await db.execute(stmt)
         except Exception as e:

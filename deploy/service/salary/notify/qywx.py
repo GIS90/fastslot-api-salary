@@ -241,8 +241,11 @@ class SalaryNotifyQywxService:
     async def __get_alive_message(self, md5: str) -> Tuple[bool, Any]:
         return await self.__valid_model_by_md5(query_id=md5, query_type="message")
 
-    async def __get_alive_robot(self, md5: str) -> Tuple[bool, Any]:
-        return await self.__valid_model_by_md5(query_id=md5, query_type="robot")
+    async def __get_alive_robot(
+            self, md5: str, rtx_id: Optional[str] = None
+    ) -> Tuple[bool, Any]:
+        return await self.__valid_model_by_md5(
+            query_id=md5, query_type="robot", rtx_id=rtx_id)
 
     @staticmethod
     def __rename_local_file(local_url: str, new_name: str) -> str:
@@ -672,11 +675,11 @@ class SalaryNotifyQywxService:
         secret: str = params.get("secret") or ""
         agent_id: str = str(params.get("agent_id") or "")
         if await self.salary_qywx_robot_curd.get_by_key_secret_agent(
-                db=self.db, key=key, secret=secret, agent_id=agent_id):
+                db=self.db, key=key, secret=secret, agent_id=agent_id, rtx_id=rtx_id):
             return FailureStatus(code=status_code.CODE_502_DATA_EXIST_NOT_ADD.value)
 
         if params.get("select"):
-            await self.salary_qywx_robot_curd.clear_select(db=self.db)
+            await self.salary_qywx_robot_curd.clear_select(db=self.db, rtx_id=rtx_id)
 
         model: SalaryQywxRobotModel = await self.salary_qywx_robot_curd.new_model()
         model.md5 = generator_md5(v=f"{rtx_id}-{key}-{secret}-{agent_id}-{get_now()}")
@@ -701,11 +704,11 @@ class SalaryNotifyQywxService:
         return SuccessStatus(data=data)
 
     async def robot_update(self, rtx_id: str, params: Dict) -> Status:
-        __flag, model = await self.__get_alive_robot(params.get("md5"))
+        __flag, model = await self.__get_alive_robot(params.get("md5"), rtx_id=rtx_id)
         if not __flag:
             return model
         if params.get("select"):
-            await self.salary_qywx_robot_curd.clear_select(db=self.db)
+            await self.salary_qywx_robot_curd.clear_select(db=self.db, rtx_id=rtx_id)
             await self.db.refresh(model)
         model.name = params.get("name") or ""
         model.key = params.get("key") or ""
@@ -720,10 +723,10 @@ class SalaryNotifyQywxService:
         return SuccessStatus(data={"md5": model.md5})
 
     async def robot_select(self, rtx_id: str, md5: str, select: bool) -> Status:
-        __flag, model = await self.__get_alive_robot(md5)
+        __flag, model = await self.__get_alive_robot(md5, rtx_id=rtx_id)
         if not __flag:
             return model
-        await self.salary_qywx_robot_curd.clear_select(db=self.db)
+        await self.salary_qywx_robot_curd.clear_select(db=self.db, rtx_id=rtx_id)
         await self.db.refresh(model)
         model.select = bool(select)
         model.update_rtx = rtx_id
