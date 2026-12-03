@@ -86,7 +86,7 @@ def __file_response(path: str, filename: str, kind: str) -> FileResponse:
     )
 
 
-# - - - - - - - - - - - - 项目现有前端路由 - - - - - - - - - - - -
+# - - - - - - - - - - - - 数据路由 - - - - - - - - - - - -
 
 @router.get("/pdf2word.list", summary="数据列表")
 async def pagination(
@@ -182,7 +182,7 @@ async def batch_delete_soft(
     )
 
 
-# - - - - - - - - - - - - 规格约定路由 - - - - - - - - - - - -
+# - - - - - - - - - - - - 转换路由 - - - - - - - - - - - -
 
 @spec_router.post("/convert", summary="[PDF转WORD]上传并转换")
 async def spec_convert(

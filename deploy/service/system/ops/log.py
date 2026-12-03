@@ -102,7 +102,7 @@ class SystemOpsLogService:
             rtx_id=__rtx_id,
             filter_=params.get("filter")
         )
-        _default_data = {
+        _default_data: Dict = {
             "list": [],
             "page": params.get("page"),
             "pageSize": params.get("limit"),

@@ -375,7 +375,7 @@ class SystemOpsRedisService:
             limit=params.get("limit"), 
             filter_=params.get("filter"), 
         )
-        _default_data = {
+        _default_data: Dict = {
             "list": [],
             "page": params.get("page"),
             "pageSize": params.get("limit"),

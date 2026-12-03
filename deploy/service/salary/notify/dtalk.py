@@ -460,7 +460,7 @@ class SalaryNotifyDtalkService:
             limit=params.get("limit"),
             rtx_id=rtx_id
         )
-        _default_data = {
+        _default_data: Dict = {
             "list": [],
             "page": params.get("page"),
             "pageSize": params.get("limit"),

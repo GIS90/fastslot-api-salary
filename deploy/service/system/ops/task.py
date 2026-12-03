@@ -100,7 +100,7 @@ class SystemOpsTaskService:
             rtx_id=__rtx_id,
             filter_=params.get("filter")
         )
-        __data = {
+        __data: Dict = {
             "list": [],
             "page": params.get("page"),
             "pageSize": params.get("pageSize"),

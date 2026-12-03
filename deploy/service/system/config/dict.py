@@ -303,7 +303,7 @@ class SystemConfigDictService:
             name=params.get("content"),
             filter_lock=False
         )
-        _default_data = {
+        _default_data: Dict = {
             "list": [],
             "page": params.get("page"),
             "pageSize": params.get("limit"),

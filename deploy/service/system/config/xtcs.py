@@ -103,7 +103,7 @@ class SystemConfigXtcsService:
             class_=params.get("class"),
             sort_=params.get("sort")
         )
-        _default_data = {
+        _default_data: Dict = {
             "list": [],
             "page": params.get("page"),
             "pageSize": params.get("limit"),

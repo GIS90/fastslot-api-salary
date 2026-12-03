@@ -53,6 +53,7 @@ from deploy.service.system.config.api import SystemConfigApiService
 from deploy.service.salary.notify.dtalk import SalaryNotifyDtalkService
 from deploy.service.salary.notify.qywx import SalaryNotifyQywxService
 from deploy.service.salary.notify.email import SalaryNotifyEmailService
+from deploy.service.tool.office.pdf2word import ToolOfficePdf2WordService
 
 
 @unique
@@ -81,7 +82,7 @@ class ApiDownloadService(object):
     ApiDownloadService Service
     """
 
-    def __init__(self, db_connection: AsyncSession):
+    def __init__(self, db_connection: AsyncSession) -> None:
         """
         ApiDownloadService class initialize
         """
@@ -101,6 +102,7 @@ class ApiDownloadService(object):
         self.salary_notify_dtalk_service: SalaryNotifyDtalkService = SalaryNotifyDtalkService(db_connection=db_connection)
         self.salary_notify_qywx_service: SalaryNotifyQywxService = SalaryNotifyQywxService(db_connection=db_connection)
         self.salary_notify_email_service: SalaryNotifyEmailService = SalaryNotifyEmailService(db_connection=db_connection)
+        self.tool_office_p2w_service: ToolOfficePdf2WordService = ToolOfficePdf2WordService(db_connection=db_connection)
 
     def __str__(self) -> str:
         return "ApiDownloadService class."
@@ -192,6 +194,9 @@ class ApiDownloadService(object):
                 case "SalaryNotifyEmail":
                     # 工资>消息通知>邮件通知
                     __res: List = await self.salary_notify_email_service.download(rtx_id=rtx_id, params=new_params)
+                case "ToolOfficeP2W":
+                    # 工具>文档工具>PDF转WORD
+                    __res: List = await self.tool_office_p2w_service.download(rtx_id=rtx_id, params=new_params)
                 case _:
                     return FailureStatus(
                         code=status_code.CODE_404_REQUEST_PARAMETER_VALUE_ERROR.value,
@@ -211,7 +216,7 @@ class ApiDownloadService(object):
         new_task_model.data = params.get("type")
         new_task_model.task = __task_status
         new_task_model.create_time = start_time
-        new_task_model.cost = round(cost, 4)
+        new_task_model.cost = round(number=cost, ndigits=4)
         new_task_model.update_time = end_time
         new_task_model.create_rtx = __audit_rtx
         new_task_model.status = False
@@ -222,5 +227,5 @@ class ApiDownloadService(object):
                 code=status_code.CODE_900_SERVER_API_EXCEPTION.value,
                 message=__error)
 
-        data = {'list': __res, 'total': len(__res), 'name': params.get("name")}
+        data: Dict = {'list': __res, 'total': len(__res), 'name': params.get("name")}
         return SuccessStatus(data=data)

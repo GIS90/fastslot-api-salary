@@ -46,6 +46,8 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from deploy.config import (
     store_cache,
     redis_host, redis_port, redis_db, redis_password,
+    table_default_null as TABLE_DEFAULT_NULL, 
+    table_default_db_id as TABLE_DEFAULT_DB_ID
 )
 from deploy.utils.variable import (
     pdf2word_max_file_size,
@@ -68,17 +70,17 @@ from deploy.curd.tool_office_pdf import ToolOfficePdfCurd
 from deploy.curd.xtb_xtcs import XtbXtcsCurd
 from deploy.delib.redis_lib import RedisClientLib
 from deploy.schema.dao.tool_office_pdf import ToolOfficePdfModel
+from deploy.service.system.config.report import SystemConfigReportService
 from deploy.utils.status import Status, SuccessStatus, FailureStatus
 from deploy.utils.status_value import (
     StatusCode as status_code,
     StatusMsg as status_msg,
 )
 from deploy.utils.converter import model_converter_dict, many_model_converter_dict
-from deploy.utils.utils import get_now, d2s, md5 as generator_md5, format_redis_key
-from deploy.schema.dto.tool_office_pdf2word import (
-    tool_office_pdf2word_detail_fields,
-    tool_office_pdf2word_list_fields,
-)
+from deploy.utils.utils import get_now, d2s, md5 as generator_md5, format_redis_key, xtbb_field_id_value
+from deploy.schema.dto.tool_office_pdf2word import tool_office_pdf2word_detail_fields
+from deploy.utils.enumeration import XtbReportKey
+from deploy.utils.exception import ReportNotColumnException
 
 
 _READ_SIZE = 1024 * 1024
@@ -130,9 +132,13 @@ class ToolOfficePdf2WordService:
         self.timeout: int = pdf2word_timeout
         self.min_text_chars: int = pdf2word_min_text_chars
         self._limits_loaded: bool = False
+        self.system_config_report_service: SystemConfigReportService = SystemConfigReportService(db_connection=db_connection)
 
-    async def _xtcs_int_value(self, key: str, default: int) -> int:
-        """读取整型系统参数：Redis 缓存 -> 数据库 -> 默认值。"""
+    async def _xtcs_int_value(self, key: str, default: int, multiplier: int = 1) -> int:
+        """读取整型系统参数：Redis 缓存 -> 数据库 -> 默认值。
+
+        multiplier 仅作用于系统参数中的值；旧缓存可能已按字节保存，见 _scaled_xtcs_value。
+        """
         redis_key = format_redis_key(key=key, type_="xtcs", xtcs_response="int")
         try:
             if _XTCS_REDIS.ping():
@@ -140,7 +146,7 @@ class ToolOfficePdf2WordService:
                 if cached is not None and str(cached).strip().isdigit():
                     value = int(str(cached).strip())
                     if value > 0:
-                        return value
+                        return self._scaled_xtcs_value(value, multiplier)
         except Exception:
             pass
         try:
@@ -153,12 +159,19 @@ class ToolOfficePdf2WordService:
                         _XTCS_REDIS.set_key(key=redis_key, value=value)
                 except Exception:
                     pass
-                return value
+                return self._scaled_xtcs_value(value, multiplier)
         except (TypeError, ValueError):
             pass
         except Exception:
             pass
         return default
+
+    @staticmethod
+    def _scaled_xtcs_value(value: int, multiplier: int) -> int:
+        """兼容旧缓存：大于 1MB 的数值视为已按字节保存，不再重复换算。"""
+        if multiplier == 1 or value >= 1024 * 1024:
+            return value
+        return value * multiplier
 
     async def _ensure_limits(self) -> None:
         """单个请求内只加载一次系统参数，失败时保留配置默认值。"""
@@ -170,10 +183,11 @@ class ToolOfficePdf2WordService:
             "max_pages": pdf2word_max_pages,
             "timeout": pdf2word_timeout,
         }
-        values: Dict[str, int] = {
-            name: await self._xtcs_int_value(key, default=defaults[name])
-            for name, key in PDF2WORD_XTCS_KEYS.items()
-        }
+        values: Dict[str, int] = {}
+        for name, key in PDF2WORD_XTCS_KEYS.items():
+            # UPLOAD-FILE-SIZE-MAX 在系统中按 MB 配置，后端按字节比较，需要换算
+            multiplier = 1024 * 1024 if name == "max_file_size" else 1
+            values[name] = await self._xtcs_int_value(key, default=defaults[name], multiplier=multiplier)
         self.max_file_size = max(values["max_file_size"], 1)
         self.max_pages = max(values["max_pages"], 1)
         self.timeout = max(values["timeout"], 1)
@@ -295,33 +309,37 @@ class ToolOfficePdf2WordService:
         return {"mode": False, "start": None, "end": None, "pages": pages}
 
     async def pagination(self, rtx_id: Optional[str], params: Dict) -> Status:
-        models: List[ToolOfficePdfModel] = await self.tool_office_pdf_curd.pagination(
+        models: List[ToolOfficePdfModel] | None = await self.tool_office_pdf_curd.pagination(
             db=self.db,
             offset=params.get("offset"),
             limit=params.get("limit"),
             rtx_id=rtx_id,
             content=params.get("content")
         )
+        _default_data: Dict = {
+            "list": [],
+            "page": params.get("page"),
+            "pageSize": params.get("limit"),
+            "total": 0
+        }
         if not models:
-            return FailureStatus(
-                code=status_code.CODE_101_SUCCESS_NO_DATA.value,
-                data={
-                    "list": [],
-                    "page": params.get("page"),
-                    "pageSize": params.get("limit"),
-                    "total": 0,
-                },
-            )
+            return FailureStatus(code=status_code.CODE_101_SUCCESS_NO_DATA.value, data=_default_data)
+        fields: Dict = await self.system_config_report_service.report_column_by_xtbb(
+            rtx_id=rtx_id,
+            xtbb=XtbReportKey.ToolOfficeP2W.value,
+            type_="list",
+            is_md5=True
+        )
+        if not fields:
+            return FailureStatus(code=status_code.CODE_102_SUCCESS_NO_COLUMN.value, data=_default_data)
 
-        id_value: int = params.get("offset") + 1
         data: List = await many_model_converter_dict(
             models=models,
-            fields=tool_office_pdf2word_list_fields,
-            auto_id=True,
-            auto_id_value=id_value,
-            default_value="",
+            fields=fields.get("column"),
+            default_value=TABLE_DEFAULT_NULL,
+            auto_id=fields.get("id_auto"),
+            auto_id_value=params.get("offset") + 1
         )
-        data = [self._merge_progress(item) for item in data if item]
         result: Dict = {
             "list": data,
             "page": params.get("page"),
@@ -892,3 +910,26 @@ class ToolOfficePdf2WordService:
             fields=tool_office_pdf2word_list_fields,
             default_value="",
         ) for model in models if model]
+
+    async def download(self, rtx_id: str, params: dict) -> List:
+            models = await self.tool_office_pdf_cur.download(db=self.db, params=params)
+            fields: Dict = await self.system_config_report_service.report_column_by_xtbb(
+                rtx_id=rtx_id,
+                xtbb=XtbReportKey.ToolOfficeP2W.value,
+                type_="export",
+                is_md5=False
+            )
+            if not fields:
+                raise ReportNotColumnException(detail="[系统表-角色表]未配置导出表头")
+
+            __auto_id_name: Any = xtbb_field_id_value(options=fields.get("column"))
+            data: List = await many_model_converter_dict(
+                models=models,
+                fields=fields.get("column"),
+                default_value=TABLE_DEFAULT_NULL,
+                auto_id=fields.get("id_auto"),
+                auto_id_name=__auto_id_name if __auto_id_name else TABLE_DEFAULT_DB_ID,
+                auto_id_value=1,
+            )
+
+            return data
