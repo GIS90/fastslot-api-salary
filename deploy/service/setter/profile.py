@@ -120,7 +120,7 @@ class SetterProfileService:
             "sex": getattr(data, "sex") or "NO",
             "email": getattr(data, "email"),
             "phone": getattr(data, "phone"),
-            "department": getattr(data, "department__text"),
+            "department": getattr(data, "department__text") or "-",
             "introduction": getattr(data, "introduction"),
         }
         data: Dict = {
