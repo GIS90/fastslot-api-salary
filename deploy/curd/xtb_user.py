@@ -141,6 +141,23 @@ class XtbUserCurd(BaseCurd):
             raise SQLDBHandleException(detail=f"[{cls.__name__}*查询All]{e}")
 
     @classmethod
+    async def profile(
+        cls, db: AsyncSession, rtx_id: str
+    ) -> Optional[Any]:
+        try:
+            stmt = select(
+                *XtbUserModel.__table__.columns,
+                XtbDepartmentModel.dept_path.label("department__text")
+            ).outerjoin(
+                XtbDepartmentModel,
+                XtbUserModel.department == XtbDepartmentModel.md5
+            ).where(XtbUserModel.rtx_id == rtx_id)
+            result = await db.execute(stmt)
+            return result.first()
+        except Exception as e:
+            raise SQLDBHandleException(detail=f"[{cls.__name__}*查询All]{e}")
+
+    @classmethod
     async def download(
         cls, db: AsyncSession, params: Dict, *args, **kwargs
     ) -> Optional[List]:

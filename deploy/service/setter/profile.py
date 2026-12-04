@@ -88,14 +88,16 @@ class SetterProfileService:
             status_check: bool = True,
             response_type: Literal["dict", "model"] = "model",
             fields: List[Dict] = xtb_user_detail_fields,
-            admin_check: bool = False
+            admin_check: bool = False,
+            is_profile: bool = False
     ) -> Tuple[bool, Any]:
         if not rtx_id:
             return False, FailureStatus(
                 code=status_code.CODE_400_REQUEST_PARAMETER_MISS,
                 message="缺少rtx-id参数")
 
-        model: XtbUserModel = await self.xtb_user_curd.get_by_rtx_id(db=self.db, rtx_id=rtx_id)
+        model: Any = await self.xtb_user_curd.get_by_rtx_id(db=self.db, rtx_id=rtx_id) if not is_profile \
+            else await  self.xtb_user_curd.profile(db=self.db, rtx_id=rtx_id)
         if not model:
             return False, FailureStatus(code=status_code.CODE_501_DATA_NOT_EXIST)
         if status_check and getattr(model, "status", None):
@@ -108,7 +110,7 @@ class SetterProfileService:
 
     async def profile_detail(self, rtx_id: str) -> Status:
         __flag, data = await self.__valid_model_by_rtx(
-            rtx_id=rtx_id, status_check=False, response_type="model", admin_check=False
+            rtx_id=rtx_id, status_check=False, response_type="model", admin_check=False, is_profile=True
         )
         if not __flag: return data
 
@@ -118,6 +120,7 @@ class SetterProfileService:
             "sex": getattr(data, "sex") or "NO",
             "email": getattr(data, "email"),
             "phone": getattr(data, "phone"),
+            "department": getattr(data, "department__text"),
             "introduction": getattr(data, "introduction"),
         }
         data: Dict = {
