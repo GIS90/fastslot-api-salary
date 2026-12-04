@@ -46,7 +46,6 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from deploy.config import (
     store_cache,
     store_yun_access, store_yun_secret, store_yun_base, store_yun_space,
-    redis_host, redis_port, redis_db, redis_password,
     table_default_null as TABLE_DEFAULT_NULL,
     table_default_db_id as TABLE_DEFAULT_DB_ID
 )
@@ -69,7 +68,6 @@ from deploy.delib.pdf2word import (
 from deploy.curd.database import get_session_context
 from deploy.curd.tool_office_pdf import ToolOfficePdfCurd
 from deploy.curd.xtb_xtcs import XtbXtcsCurd
-from deploy.delib.redis_lib import RedisClientLib
 from deploy.delib.store_lib import QiNiuStoreLib
 from deploy.schema.dao.tool_office_pdf import ToolOfficePdfModel
 from deploy.service.system.config.report import SystemConfigReportService
@@ -79,7 +77,7 @@ from deploy.utils.status_value import (
     StatusMsg as status_msg,
 )
 from deploy.utils.converter import model_converter_dict, many_model_converter_dict
-from deploy.utils.utils import get_now, d2s, md5 as generator_md5, format_redis_key, xtbb_field_id_value
+from deploy.utils.utils import get_now, d2s, md5 as generator_md5, xtbb_field_id_value
 from deploy.schema.dto.tool_office_pdf2word import tool_office_pdf2word_detail_fields
 from deploy.utils.enumeration import XtbReportKey
 from deploy.utils.exception import ReportNotColumnException
@@ -87,7 +85,6 @@ from deploy.utils.exception import ReportNotColumnException
 
 _READ_SIZE = 1024 * 1024
 _TASK_STATUS: Tuple[str, ...]= ("configuring", "pending", "processing", "succeeded", "failed")
-_XTCS_REDIS: RedisClientLib = RedisClientLib(host=redis_host, port=redis_port, db=redis_db, password=redis_password)
 
 
 class _TaskProgressStore:
@@ -133,7 +130,6 @@ class ToolOfficePdf2WordService:
         self.max_pages: int = pdf2word_max_pages
         self.timeout: int = pdf2word_timeout
         self.min_text_chars: int = pdf2word_min_text_chars
-        self._limits_loaded: bool = False
         self.qn_store: QiNiuStoreLib = QiNiuStoreLib(
             space_url=store_yun_base,
             space_name=store_yun_space,
@@ -142,60 +138,43 @@ class ToolOfficePdf2WordService:
         )
         self.system_config_report_service: SystemConfigReportService = SystemConfigReportService(db_connection=db_connection)
 
-    async def _xtcs_int_value(self, key: str, default: int, multiplier: int = 1) -> int:
-        """读取整型系统参数：Redis 缓存 -> 数据库 -> 默认值。
-
-        multiplier 仅作用于系统参数中的值；旧缓存可能已按字节保存，见 _scaled_xtcs_value。
-        """
-        redis_key: str = format_redis_key(key=key, type_="xtcs", xtcs_response="int")
-        try:
-            if _XTCS_REDIS.ping():
-                cached = _XTCS_REDIS.get_key(key=redis_key)
-                if cached is not None and str(cached).strip().isdigit():
-                    value = int(str(cached).strip())
-                    if value > 0:
-                        return self._scaled_xtcs_value(value, multiplier)
-        except Exception:
-            pass
-        try:
-            model = await self.xtcs_curd.get_by_key(db=self.db, key=key, filter_lock=True)
-            raw = getattr(model, "value", None) if model else None
-            value = int(str(raw).strip()) if raw is not None else 0
-            if value > 0:
-                try:
-                    if _XTCS_REDIS.ping():
-                        _XTCS_REDIS.set_key(key=redis_key, value=value)
-                except Exception:
-                    pass
-                return self._scaled_xtcs_value(value, multiplier)
-        except (TypeError, ValueError):
-            pass
-        except Exception:
-            pass
-        return default
-
     @staticmethod
     def _scaled_xtcs_value(value: int, multiplier: int) -> int:
-        """兼容旧缓存：大于 1MB 的数值视为已按字节保存，不再重复换算。"""
+        """兼容历史数据：大于 1MB 的数值视为已按字节保存，不再重复换算。"""
         if multiplier == 1 or value >= 1024 * 1024:
             return value
         return value * multiplier
 
     async def _ensure_limits(self) -> None:
-        """单个请求内只加载一次系统参数，失败时保留配置默认值。"""
-        if self._limits_loaded:
-            return
-        self._limits_loaded = True
+        # 默认引用variable变量
         defaults: Dict[str, int] = {
             "max_file_size": pdf2word_max_file_size,
             "max_pages": pdf2word_max_pages,
             "timeout": pdf2word_timeout,
         }
-        values: Dict[str, int] = {}
+        values: Dict[str, int] = dict(defaults)
+        try:
+            models = await self.xtcs_curd.list_by_keys(
+                db=self.db,
+                key_list=list(PDF2WORD_XTCS_KEYS.values()),
+                filter_lock=True,
+            )
+        except Exception:
+            models = []
+        raw_values: Dict[str, Any] = {
+            getattr(model, "key", ""): getattr(model, "value", None)
+            for model in models or []
+        }
         for name, key in PDF2WORD_XTCS_KEYS.items():
-            # UPLOAD-FILE-SIZE-MAX 在系统中按 MB 配置，后端按字节比较，需要换算
-            multiplier: int = 1024 * 1024 if name == "max_file_size" else 1
-            values[name] = await self._xtcs_int_value(key, default=defaults[name], multiplier=multiplier)
+            raw = raw_values.get(key)
+            try:
+                value = int(str(raw).strip()) if raw is not None else 0
+            except (TypeError, ValueError):
+                value = 0
+            if value > 0:
+                # UPLOAD-FILE-SIZE-MAX 在系统中按 MB 配置，后端按字节比较，需要换算
+                multiplier: int = 1024 * 1024 if name == "max_file_size" else 1
+                values[name] = self._scaled_xtcs_value(value, multiplier)
         self.max_file_size = max(values["max_file_size"], 1)
         self.max_pages = max(values["max_pages"], 1)
         self.timeout = max(values["timeout"], 1)
@@ -616,7 +595,6 @@ class ToolOfficePdf2WordService:
 
     async def config(self, rtx_id: str, params: Dict) -> Status:
         """Save per-file conversion settings without starting the task."""
-        await self._ensure_limits()
         md5: str = params.get("md5")
         # 1、检查数据
         flag, model = await self.__valid_model_by_md5(
@@ -867,14 +845,17 @@ class ToolOfficePdf2WordService:
 
     @staticmethod
     def _unlink(path: str | Path | None) -> None:
-        if not path:
-            return
+        if not path: return
+        return 
+        """
+        禁用删除文件
         try:
             candidate = Path(str(path))
             if candidate.is_file():
                 candidate.unlink()
         except OSError:
             pass
+        """
 
     async def delete_soft(self, rtx_id: Optional[str], md5: str) -> Status:
         flag, model = await self.__valid_model_by_md5(
@@ -882,11 +863,12 @@ class ToolOfficePdf2WordService:
         if not flag:
             return model
 
+        now: str = get_now()
         model.status = True
         model.delete_rtx = rtx_id
-        model.delete_time = get_now()
+        model.delete_time = now
         model.update_rtx = rtx_id
-        model.update_time = get_now()
+        model.update_time = now
         await self.tool_office_pdf_curd.update(db=self.db, model=model)
         await self.db.commit()
         pdf2word_task_progress.discard(md5)
