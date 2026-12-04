@@ -78,41 +78,41 @@ class ConversionOptions:
         if self.pages:
             if any(not isinstance(page, int) or page < 1 for page in self.pages):
                 raise Pdf2WordError(
-                    Pdf2WordErrorCode.INVALID_PARAMETER,
-                    "页码必须是大于0的整数",
-                    {"field": "pages"},
+                    code=Pdf2WordErrorCode.INVALID_PARAMETER,
+                    message="页码必须是大于0的整数",
+                    detail={"field": "pages"},
                 )
             if self.start is not None or self.end is not None:
                 raise Pdf2WordError(
-                    Pdf2WordErrorCode.INVALID_PARAMETER,
-                    "指定页码时不能同时传起始页和结束页",
-                    {"field": "pages"},
+                    code=Pdf2WordErrorCode.INVALID_PARAMETER,
+                    message="指定页码时不能同时传起始页和结束页",
+                    detail={"field": "pages"},
                 )
             return
 
         if self.start is not None and self.start < 1:
             raise Pdf2WordError(
-                Pdf2WordErrorCode.INVALID_PARAMETER,
-                "起始页必须是大于0的整数",
-                {"field": "start"},
+                code=Pdf2WordErrorCode.INVALID_PARAMETER,
+                message="起始页必须是大于0的整数",
+                detail={"field": "start"},
             )
         if self.end is not None and self.end < 1:
             raise Pdf2WordError(
-                Pdf2WordErrorCode.INVALID_PARAMETER,
-                "结束页必须是大于0的整数",
-                {"field": "end"},
+                code=Pdf2WordErrorCode.INVALID_PARAMETER,
+                message="结束页必须是大于0的整数",
+                detail={"field": "end"},
             )
         if self.start is not None and self.end is not None and self.start > self.end:
             raise Pdf2WordError(
-                Pdf2WordErrorCode.INVALID_PARAMETER,
-                "结束页不能小于起始页",
-                {"field": "end", "start": self.start, "end": self.end},
+                code=Pdf2WordErrorCode.INVALID_PARAMETER,
+                message="结束页不能小于起始页",
+                detail={"field": "end", "start": self.start, "end": self.end},
             )
         if self.timeout <= 0:
             raise Pdf2WordError(
-                Pdf2WordErrorCode.INVALID_PARAMETER,
-                "超时时间必须大于0",
-                {"field": "timeout"},
+                code=Pdf2WordErrorCode.INVALID_PARAMETER,
+                message="超时时间必须大于0",
+                detail={"field": "timeout"},
             )
 
 

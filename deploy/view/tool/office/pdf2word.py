@@ -44,7 +44,7 @@ from deploy.utils.depend import (
     md5_params,
 )
 from deploy.schema.po.x import RequestMd5Models
-from deploy.schema.po.tool_office_pdf2word import Pdf2WordStartModel
+from deploy.schema.po.tool_office_pdf2word import Pdf2WordConfigModel
 
 
 router: APIRouter = APIRouter(prefix="/tool/office", tags=["工具->文档工具->PDF转WORD"])
@@ -87,41 +87,18 @@ async def pagination(
     return await service.pagination(rtx_id=token_rtx_id, params=params)
 
 
-@router.get("/pdf2word", summary="通过Md5-Id获取单条数据")
-async def one(
-    md5: str = Depends(md5_params),
-    token_rtx_id: Optional[str] = Depends(auth_token_rtx),
-    service: ToolOfficePdf2WordService = Depends(get_service)
-) -> Status:
-    return await service.detail(rtx_id=token_rtx_id, md5=md5)
-
-
-@router.post("/pdf2word.convert", summary="上传PDF并异步转换")
-async def convert(
-    file: UploadFile = File(..., description="PDF文件"),
-    password: Optional[str] = Form(default=None, description="加密PDF密码"),
-    mode: bool = Form(default=True, description="true=页码范围；false=指定页码"),
-    start: Optional[int] = Form(default=None, ge=1, description="起始页（1-based，含）"),
-    end: Optional[int] = Form(default=None, ge=1, description="结束页（1-based，含）"),
-    pages: Optional[str] = Form(default=None, description="指定页码，如 1,3-5"),
-    token_rtx_id: str = Depends(depend_token_rtx),
-    service: ToolOfficePdf2WordService = Depends(get_service)
-) -> Status:
-    return await __convert_request(service, token_rtx_id, file, password, mode, start, end, pages)
-
-
 @router.post("/pdf2word.config", summary="保存转换配置（不启动转换）")
 async def config(
-    params: Annotated[Pdf2WordStartModel, Body()],
+    params: Annotated[Pdf2WordConfigModel, Body()],
     token_rtx_id: str = Depends(depend_token_rtx),
     service: ToolOfficePdf2WordService = Depends(get_service)
 ) -> Status:
-    return await service.configure(rtx_id=token_rtx_id, params=params.model_dump())
+    return await service.config(rtx_id=token_rtx_id, params=params.model_dump())
 
 
 @router.post("/pdf2word.start", summary="启动已上传PDF的转换")
 async def start(
-    params: Annotated[Pdf2WordStartModel, Body()],
+    params: Annotated[Pdf2WordConfigModel, Body()],
     token_rtx_id: str = Depends(depend_token_rtx),
     service: ToolOfficePdf2WordService = Depends(get_service)
 ) -> Status:

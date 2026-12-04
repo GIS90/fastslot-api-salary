@@ -8,7 +8,7 @@ from pydantic import Field
 from deploy.schema._po_base_model import baseModel
 
 
-class Pdf2WordStartModel(baseModel):
+class Pdf2WordConfigModel(baseModel):
     """Start conversion for an already uploaded PDF task."""
 
     md5: str = Field(..., min_length=1, max_length=64, description="任务MD5-ID")

@@ -86,7 +86,7 @@ from deploy.utils.exception import ReportNotColumnException
 
 
 _READ_SIZE = 1024 * 1024
-_TASK_STATUS = ("configuring", "pending", "processing", "succeeded", "failed")
+_TASK_STATUS: Tuple[str, ...]= ("configuring", "pending", "processing", "succeeded", "failed")
 _XTCS_REDIS: RedisClientLib = RedisClientLib(host=redis_host, port=redis_port, db=redis_db, password=redis_password)
 
 
@@ -147,7 +147,7 @@ class ToolOfficePdf2WordService:
 
         multiplier 仅作用于系统参数中的值；旧缓存可能已按字节保存，见 _scaled_xtcs_value。
         """
-        redis_key = format_redis_key(key=key, type_="xtcs", xtcs_response="int")
+        redis_key: str = format_redis_key(key=key, type_="xtcs", xtcs_response="int")
         try:
             if _XTCS_REDIS.ping():
                 cached = _XTCS_REDIS.get_key(key=redis_key)
@@ -194,16 +194,16 @@ class ToolOfficePdf2WordService:
         values: Dict[str, int] = {}
         for name, key in PDF2WORD_XTCS_KEYS.items():
             # UPLOAD-FILE-SIZE-MAX 在系统中按 MB 配置，后端按字节比较，需要换算
-            multiplier = 1024 * 1024 if name == "max_file_size" else 1
+            multiplier: int = 1024 * 1024 if name == "max_file_size" else 1
             values[name] = await self._xtcs_int_value(key, default=defaults[name], multiplier=multiplier)
         self.max_file_size = max(values["max_file_size"], 1)
         self.max_pages = max(values["max_pages"], 1)
         self.timeout = max(values["timeout"], 1)
 
-    def __str__(self):
+    def __str__(self) -> str:
         return "ToolOfficePdf2WordService class."
 
-    def __repr__(self):
+    def __repr__(self) -> str:
         return self.__str__()
 
     @staticmethod
@@ -415,15 +415,15 @@ class ToolOfficePdf2WordService:
                 data={"detail": {"code": Pdf2WordErrorCode.INVALID_PARAMETER, "field": "file"}},
             )
 
-        now = datetime.now()
+        now: str = get_now(format_="%Y-%m-%d-%H-%M-%S")
         date_dir = get_now(format_="%Y%m%d")
-        task_id = generator_md5(v=f"{file_name}-{d2s(now)}-{rtx_id}-{uuid.uuid4().hex}")
+        task_id = generator_md5(v=f"{file_name}-{now}-{rtx_id}-{uuid.uuid4().hex}")
         source_name = Path(file_name).name
         stem, suffix = os.path.splitext(source_name)
         source_path, output_path = self._paths(task_id, date_dir, source_name)
         if source_path.exists():
             # 与 uploadUtils.upload 一致：同名文件已存在时追加时间戳，保留多份文件
-            source_name = f"{stem}-{d2s(now, '%Y-%m-%d-%H-%M-%S')}{suffix}"
+            source_name = f"{stem}-{now}{suffix}"
             source_path, output_path = self._paths(task_id, date_dir, source_name)
         temp_source = source_path.with_name(f".{task_id}.upload.tmp")
         source_path.parent.mkdir(parents=True, exist_ok=True)
@@ -614,15 +614,16 @@ class ToolOfficePdf2WordService:
             "fileSize": payload["file_size"],
         })
 
-    async def configure(self, rtx_id: str, params: Dict) -> Status:
+    async def config(self, rtx_id: str, params: Dict) -> Status:
         """Save per-file conversion settings without starting the task."""
         await self._ensure_limits()
-        md5 = params.get("md5")
+        md5: str = params.get("md5")
+        # 1、检查数据
         flag, model = await self.__valid_model_by_md5(
             md5_id=md5, rtx_id=rtx_id, status_check=True, response_type="model")
         if not flag:
             return model
-
+        # 2、检查任务状态
         if getattr(model, "transfer", "configuring") not in ("configuring", "pending", "failed"):
             return FailureStatus(
                 code=status_code.CODE_503_DATA_DELETE_NOT_EDIT.value,
@@ -630,6 +631,7 @@ class ToolOfficePdf2WordService:
                 data={"detail": {"code": Pdf2WordErrorCode.INVALID_PARAMETER, "taskId": md5}},
             )
 
+        # 3、获取转换配置参数
         saved = self._model_options(model)
         mode = bool(params["mode"]) if params.get("mode") is not None else saved["mode"]
         if mode:
@@ -647,7 +649,8 @@ class ToolOfficePdf2WordService:
                 ))
 
         try:
-            options = ConversionOptions(
+            # 4、检查转换配置参数，有问题直接报异常返回
+            options: ConversionOptions = ConversionOptions(
                 mode=mode,
                 start=start,
                 end=end,
@@ -664,13 +667,12 @@ class ToolOfficePdf2WordService:
         if range_failure:
             return range_failure
 
-        now = datetime.now()
         model.mode = options.mode
         model.start = options.start
         model.end = options.end
         model.pages = ",".join(str(page) for page in options.pages) if options.pages else ""
         model.update_rtx = rtx_id
-        model.update_time = now
+        model.update_time = get_now()
         await self.tool_office_pdf_curd.update(db=self.db, model=model)
         await self.db.commit()
 
@@ -735,7 +737,6 @@ class ToolOfficePdf2WordService:
         if not source_path.is_file():
             return FailureStatus(code=status_code.CODE_451_REQUEST_FILE_NOT_EXIST.value)
 
-        now = datetime.now()
         model.mode = options.mode
         model.start = options.start
         model.end = options.end
@@ -746,7 +747,7 @@ class ToolOfficePdf2WordService:
         model.error_message = None
         model.error_detail = None
         model.update_rtx = rtx_id
-        model.update_time = now
+        model.update_time = get_now()
         await self.tool_office_pdf_curd.update(db=self.db, model=model)
         await self.db.commit()
 
@@ -810,7 +811,7 @@ class ToolOfficePdf2WordService:
                 max_pages=self.max_pages,
                 min_text_chars=self.min_text_chars,
             )
-            finished_at = datetime.now()
+            finished_at: str = get_now()
             file_transfer_url = f"{source_path.parent.name}/{output_path.name}"
             uploaded, upload_result = await self._store_upload(
                 store_name=file_transfer_url, local_path=output_path)
@@ -852,7 +853,7 @@ class ToolOfficePdf2WordService:
                     error_code=failure.code,
                     error_message=failure.message,
                     error_detail=json.dumps(failure.detail, ensure_ascii=False),
-                    update_time=datetime.now(),
+                    update_time=get_now(),
                 )
             except Exception:
                 pass
@@ -881,12 +882,11 @@ class ToolOfficePdf2WordService:
         if not flag:
             return model
 
-        now = datetime.now()
         model.status = True
         model.delete_rtx = rtx_id
-        model.delete_time = now
+        model.delete_time = get_now()
         model.update_rtx = rtx_id
-        model.update_time = now
+        model.update_time = get_now()
         await self.tool_office_pdf_curd.update(db=self.db, model=model)
         await self.db.commit()
         pdf2word_task_progress.discard(md5)
@@ -925,15 +925,6 @@ class ToolOfficePdf2WordService:
             code=status_code.CODE_508_DATA_PART_DELETE.value,
             message=f"总数{request_count}，成功删除{query_count}，查询失败{request_count - query_count}",
         )
-
-    async def download_list(self, rtx_id: Optional[str], params: Dict) -> List:
-        models = await self.tool_office_pdf_curd.download(
-            db=self.db, params=params, rtx_id=rtx_id)
-        return [await model_converter_dict(
-            model=model,
-            fields=tool_office_pdf2word_list_fields,
-            default_value="",
-        ) for model in models if model]
 
     async def download(self, rtx_id: str, params: dict) -> List:
             models = await self.tool_office_pdf_cur.download(db=self.db, params=params)
